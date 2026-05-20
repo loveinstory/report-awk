@@ -1,0 +1,24 @@
+:root {
+  --color-primary: #1B6FB0;
+  --color-secondary: #4A9D5E;
+  --color-card-bg: #F0F6FA;
+  --color-card-bg-green: #EEF5EA;
+  --color-text: #3C3C3C;
+  --color-text-gray: #888888;
+  --color-warning: #E8732A;
+  --color-danger: #D94040;
+  --color-yellow: #F5C518;
+  --color-success: #52A867;
+  --color-tip-bg: #E8F5E9;
+
+  --radius-card: 16px;
+  --radius-badge: 999px;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-card-strong: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  --page-width: 1024px;
+  --page-height: 1536px;
+
+  --font-zh: -apple-system, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  --font-en: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
