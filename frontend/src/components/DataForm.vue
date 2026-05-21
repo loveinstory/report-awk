@@ -218,6 +218,7 @@ function onLogoChange(e: Event) {
         <select v-model="props.data.package">
           <option value="p01">糖脂代谢综合评估健康管理报告</option>
           <option value="p02">肠道功能综合评估健康管理报告</option>
+          <option value="p05">压力激素与睡眠状态评估健康管理报告</option>
         </select>
       </label>
     </section>

@@ -52,17 +52,23 @@ function onParsed(data: any) {
 }
 
 function initPages() {
-  const p01Titles = [
+  const p01Titles: string[] = [
     '封面', '评估结果概述', '血糖代谢与胰岛功能', '血脂全谱评估',
     '代谢平衡指数', '疾病风险评估', '饮食管理', '运动与生活方式',
     '营养素与功能医学', '知识科普与免责声明',
   ]
-  const p02Titles = [
+  const p02Titles: string[] = [
     '封面', '评估结果概览', '肠道微生态深度评估', '肠道屏障功能分析',
     '肠道炎症与免疫功能', '消化吸收功能综合评估', '饮食管理',
     '运动与生活方式', '营养素补充与功能医学', '知识科普与长期健康管理',
   ]
-  const titles = reportData.package === 'p02' ? p02Titles : p01Titles
+  const p05Titles: string[] = [
+    '封面', '评估结果概览', '压力轴深度评估', '儿茶酚胺谱分析',
+    '代谢效率评估', '甲状腺功能评估', '睡眠与节律分析',
+    '精准干预·营养补充', '精准干预·生活方式', '知识科普与封底',
+  ]
+  const titles: string[] = reportData.package === 'p02' ? p02Titles
+    : reportData.package === 'p05' ? p05Titles : p01Titles
   pages.value = titles.map((title, idx) => ({
     index: idx,
     page_num: String(idx + 1).padStart(2, '0'),

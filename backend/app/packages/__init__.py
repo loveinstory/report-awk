@@ -4,8 +4,9 @@ from enum import Enum
 class Package(str):
     P01 = "p01"
     P02 = "p02"
+    P05 = "p05"
 
-PACKAGES = [Package.P01, Package.P02]
+PACKAGES = [Package.P01, Package.P02, Package.P05]
 
 PACKAGE_META = {
     Package.P01: {
@@ -15,6 +16,10 @@ PACKAGE_META = {
     Package.P02: {
         "label": "肠道功能综合评估健康管理报告",
         "short_label": "肠道功能",
+    },
+    Package.P05: {
+        "label": "压力激素与睡眠状态评估健康管理报告",
+        "short_label": "压力激素",
     },
 }
 
