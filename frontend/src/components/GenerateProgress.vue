@@ -12,6 +12,7 @@ const props = defineProps<{
   derived: Derived
   risks: Risks
   patient: Patient
+  package?: 'p01' | 'p02'
 }>()
 
 const emit = defineEmits<{
@@ -22,6 +23,8 @@ const doneCount = computed(() => props.pages.filter((p) => p.status === 'done').
 const totalCount = computed(() => props.pages.length || 10)
 const errorPageCount = computed(() => props.pages.filter((p) => p.status === 'error').length)
 const hasErrorPages = computed(() => errorPageCount.value > 0)
+
+const isP02 = computed(() => props.package === 'p02')
 
 function indicatorRow(key: string, label: string) {
   const item = props.indicators[key]
@@ -35,7 +38,7 @@ function indicatorRow(key: string, label: string) {
   }
 }
 
-const indicatorList = computed(() => [
+const p01IndicatorList = computed(() => [
   indicatorRow('TG', '甘油三酯 (TG)'),
   indicatorRow('TCH', '总胆固醇 (TCH)'),
   indicatorRow('HDL_C', '高密度脂蛋白 (HDL-C)'),
@@ -48,60 +51,165 @@ const indicatorList = computed(() => [
   indicatorRow('APO_B', '载脂蛋白 B'),
   indicatorRow('ALB', '白蛋白 (ALB)'),
 ])
+
+const p02IndicatorList = computed(() => [
+  indicatorRow('FC', '粪便钙卫蛋白 (FC)'),
+  indicatorRow('TOTAL_IGE', '特异性总IgE'),
+])
+
+const igeAllergenList = computed(() => {
+  // IGE_ALL has items: Record<string, string> not a standard Indicator
+  const raw = (props.indicators as any)['IGE_ALL']
+  if (!raw?.items) return []
+  return Object.entries(raw.items).map(([key, val]) => {
+    const labels: Record<string, string> = {
+      IGE_01: '户尘螨/粉尘螨', IGE_02: '矮豚草/蒿', IGE_03: '猫/狗毛皮屑',
+      IGE_04: '蟑螂/霉菌', IGE_05: '鸡蛋白/牛奶', IGE_06: '鱼/虾/蟹',
+      IGE_07: '牛/羊肉', IGE_08: '芒果/小麦', IGE_09: '腰果/花生/黄豆',
+      IGE_10: '其他A', IGE_11: '其他B', IGE_12: '其他C',
+      IGE_13: '其他D', IGE_14: '其他E',
+    }
+    return { label: labels[key] || key, value: val as string }
+  })
+})
+
+const igePositiveCount = computed(() =>
+  igeAllergenList.value.filter(i => i.value === '阳性').length
+)
+
+const igeAllergenRows = computed(() => {
+  const total = igeAllergenList.value.length
+  return Array.from({ length: Math.ceil(total / 2) })
+})
+
+const riskItems = computed(() => {
+  const r = props.risks as unknown as Record<string, { score?: number | string; level?: string }>
+  return [
+    { key: 'gut_inflammation', label: '肠道炎症风险', score: r.gut_inflammation?.score ?? '-', level: r.gut_inflammation?.level ?? '-' },
+    { key: 'allergy', label: '过敏风险', score: r.allergy?.score ?? '-', level: r.allergy?.level ?? '-' },
+    { key: 'digestion', label: '消化吸收风险', score: r.digestion?.score ?? '-', level: r.digestion?.level ?? '-' },
+  ]
+})
 </script>
 
 <template>
   <div class="container">
     <section v-if="!generating && pages.length === 0" class="placeholder">
       <h2>OCR 解析结果预览</h2>
-      <div class="patient-card">
-        <h3>受检者信息</h3>
-        <div class="grid">
-          <div><span>姓名：</span>{{ patient.name || '-' }}</div>
-          <div><span>性别：</span>{{ patient.gender || '-' }}</div>
-          <div><span>年龄：</span>{{ patient.age ?? '-' }}</div>
-          <div><span>送检单位：</span>{{ patient.company || '-' }}</div>
-          <div><span>样本编号：</span>{{ patient.sample_id || '-' }}</div>
-          <div><span>报告日期：</span>{{ patient.report_date || '-' }}</div>
+
+      <!-- P01 糖脂代谢 -->
+      <template v-if="!isP02">
+        <div class="patient-card">
+          <h3>受检者信息</h3>
+          <div class="grid">
+            <div><span>姓名：</span>{{ patient.name || '-' }}</div>
+            <div><span>性别：</span>{{ patient.gender || '-' }}</div>
+            <div><span>年龄：</span>{{ patient.age ?? '-' }}</div>
+            <div><span>送检单位：</span>{{ patient.company || '-' }}</div>
+            <div><span>样本编号：</span>{{ patient.sample_id || '-' }}</div>
+            <div><span>报告日期：</span>{{ patient.report_date || '-' }}</div>
+          </div>
         </div>
-      </div>
 
-      <div class="indicators-card">
-        <h3>检测指标</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>项目</th>
-              <th>实测值</th>
-              <th>参考</th>
-              <th>状态</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in indicatorList" :key="row.label">
-              <td>{{ row.label }}</td>
-              <td>
-                <span :style="{ color: row.color, fontWeight: 600 }">
-                  {{ row.value }}
-                </span>
-                <span class="unit">{{ row.unit }}</span>
-              </td>
-              <td>{{ row.ref }}</td>
-              <td><span class="badge" :style="{ background: row.color }">{{ row.status }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div class="indicators-card">
+          <h3>检测指标</h3>
+          <table>
+            <thead>
+              <tr><th>项目</th><th>实测值</th><th>参考</th><th>状态</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in p01IndicatorList" :key="row.label">
+                <td>{{ row.label }}</td>
+                <td><span :style="{ color: row.color, fontWeight: 600 }">{{ row.value }}</span><span class="unit">{{ row.unit }}</span></td>
+                <td>{{ row.ref }}</td>
+                <td><span class="badge" :style="{ background: row.color }">{{ row.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <div class="derived-card">
-        <h3>衍生指标</h3>
-        <ul>
-          <li>TG/HDL-C 比值: <b>{{ derived.TG_HDL_RATIO ?? '-' }}</b></li>
-          <li>HOMA-IR: <b>{{ derived.HOMA_IR ?? '-' }}</b></li>
-          <li>非HDL-C: <b>{{ derived.NON_HDL_C ?? '-' }}</b></li>
-          <li>APO-A1/APO-B 比值: <b>{{ derived.APO_RATIO ?? '-' }}</b></li>
-        </ul>
-      </div>
+        <div class="derived-card">
+          <h3>衍生指标</h3>
+          <ul>
+            <li>TG/HDL-C 比值: <b>{{ derived.TG_HDL_RATIO ?? '-' }}</b></li>
+            <li>HOMA-IR: <b>{{ derived.HOMA_IR ?? '-' }}</b></li>
+            <li>非HDL-C: <b>{{ derived.NON_HDL_C ?? '-' }}</b></li>
+            <li>APO-A1/APO-B 比值: <b>{{ derived.APO_RATIO ?? '-' }}</b></li>
+          </ul>
+        </div>
+      </template>
+
+      <!-- P02 肠道功能 -->
+      <template v-else>
+        <div class="patient-card">
+          <h3>受检者信息</h3>
+          <div class="grid">
+            <div><span>姓名：</span>{{ patient.name || '-' }}</div>
+            <div><span>性别：</span>{{ patient.gender || '-' }}</div>
+            <div><span>年龄：</span>{{ patient.age ?? '-' }}</div>
+            <div><span>送检单位：</span>{{ patient.company || '-' }}</div>
+            <div><span>样本编号：</span>{{ patient.sample_id || '-' }}</div>
+            <div><span>报告日期：</span>{{ patient.report_date || '-' }}</div>
+          </div>
+        </div>
+
+        <div class="indicators-card">
+          <h3>核心指标</h3>
+          <table>
+            <thead>
+              <tr><th>项目</th><th>实测值</th><th>参考</th><th>状态</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in p02IndicatorList" :key="row.label">
+                <td>{{ row.label }}</td>
+                <td><span :style="{ color: row.color, fontWeight: 600 }">{{ row.value }}</span><span class="unit">{{ row.unit }}</span></td>
+                <td>{{ row.ref }}</td>
+                <td><span class="badge" :style="{ background: row.color }">{{ row.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="indicators-card" v-if="igeAllergenList.length > 0">
+          <h3>过敏原检测（14项）</h3>
+          <table class="ige-table">
+            <thead>
+              <tr><th>过敏原</th><th>结果</th><th>过敏原</th><th>结果</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, i) in igeAllergenRows" :key="i">
+                <td>{{ igeAllergenList[i * 2]?.label }}</td>
+                <td>
+                  <span class="badge" :style="{ background: igeAllergenList[i * 2]?.value === '阳性' ? '#D94040' : '#52A867' }">
+                    {{ igeAllergenList[i * 2]?.value }}
+                  </span>
+                </td>
+                <td>{{ igeAllergenList[i * 2 + 1]?.label }}</td>
+                <td>
+                  <span v-if="igeAllergenList[i * 2 + 1]" class="badge" :style="{ background: igeAllergenList[i * 2 + 1]?.value === '阳性' ? '#D94040' : '#52A867' }">
+                    {{ igeAllergenList[i * 2 + 1]?.value }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="ige-summary">
+            <span v-if="igePositiveCount > 0" class="ige-warn">
+              阳性 {{ igePositiveCount }} 项 → 存在过敏风险，建议关注
+            </span>
+            <span v-else>全部阴性 → 未检测到特异性过敏原</span>
+          </p>
+        </div>
+
+        <div class="derived-card">
+          <h3>风险评估</h3>
+          <ul>
+            <li v-for="item in riskItems" :key="item.key">
+              {{ item.label }}: <b>{{ item.level }}（评分 {{ item.score }}）</b>
+            </li>
+          </ul>
+        </div>
+      </template>
 
       <p class="hint">
         填写左侧 OCR 凭证 + gpt-image-2 配置后，上传 PDF 自动解析；点击「生成 10 页 A4 报告」开始生图。
@@ -250,6 +358,18 @@ const indicatorList = computed(() => [
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   font-size: 14px;
+}
+
+.ige-summary {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #555;
+  text-align: right;
+}
+
+.ige-warn {
+  color: #D94040;
+  font-weight: 600;
 }
 
 .hint {

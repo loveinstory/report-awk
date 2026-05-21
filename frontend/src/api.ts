@@ -43,6 +43,7 @@ export interface ParseOptions {
   ocrProvider?: string
   aliyunAccessKeyId?: string
   aliyunAccessKeySecret?: string
+  package?: string
 }
 
 export async function parseLabPdf(file: File, opts: ParseOptions) {
@@ -52,6 +53,7 @@ export async function parseLabPdf(file: File, opts: ParseOptions) {
   form.append('ocr_provider', opts.ocrProvider ?? 'aliyun')
   if (opts.aliyunAccessKeyId) form.append('aliyun_access_key_id', opts.aliyunAccessKeyId)
   if (opts.aliyunAccessKeySecret) form.append('aliyun_access_key_secret', opts.aliyunAccessKeySecret)
+  form.append('package', opts.package ?? 'p01')
   const res = await client.post('/parse', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
@@ -59,6 +61,7 @@ export async function parseLabPdf(file: File, opts: ParseOptions) {
 }
 
 export interface GenerateStartPayload {
+  package: string
   patient: any
   indicators: any
   derived: any
@@ -132,6 +135,7 @@ export async function restartServer() {
 }
 
 export interface GenerateRetryPayload {
+  package: string
   task_id: string
   failed_indices: number[]
   patient: any

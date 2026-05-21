@@ -12,6 +12,7 @@ import {
 import { startGenerate, streamGenerate, retryGenerate } from './api'
 
 const reportData = reactive<ReportData>({
+  package: 'p01',
   patient: {
     name: '',
     gender: '男',
@@ -51,18 +52,17 @@ function onParsed(data: any) {
 }
 
 function initPages() {
-  const titles = [
-    '封面',
-    '评估结果概述',
-    '血糖代谢与胰岛功能',
-    '血脂全谱评估',
-    '代谢平衡指数',
-    '疾病风险评估',
-    '饮食管理',
-    '运动与生活方式',
-    '营养素与功能医学',
-    '知识科普与免责声明',
+  const p01Titles = [
+    '封面', '评估结果概述', '血糖代谢与胰岛功能', '血脂全谱评估',
+    '代谢平衡指数', '疾病风险评估', '饮食管理', '运动与生活方式',
+    '营养素与功能医学', '知识科普与免责声明',
   ]
+  const p02Titles = [
+    '封面', '评估结果概览', '肠道微生态深度评估', '肠道屏障功能分析',
+    '肠道炎症与免疫功能', '消化吸收功能综合评估', '饮食管理',
+    '运动与生活方式', '营养素补充与功能医学', '知识科普与长期健康管理',
+  ]
+  const titles = reportData.package === 'p02' ? p02Titles : p01Titles
   pages.value = titles.map((title, idx) => ({
     index: idx,
     page_num: String(idx + 1).padStart(2, '0'),
@@ -97,6 +97,7 @@ async function onGenerate() {
   try {
     console.log('[生成报告] 调用 startGenerate API...')
     const { task_id } = await startGenerate({
+      package: reportData.package,
       patient: reportData.patient,
       indicators: reportData.indicators,
       derived: reportData.derived,
@@ -196,6 +197,7 @@ async function retryFailed() {
     generating.value = true
     dataFormRef.value?.setGenerating(true)
     const res = await retryGenerate({
+      package: reportData.package,
       task_id: currentTaskId.value,
       failed_indices: failedIndices,
       patient: reportData.patient,
@@ -263,7 +265,7 @@ async function retryFailed() {
   <div class="app-layout">
     <aside class="sidebar">
       <header class="sidebar-header">
-        <h1>糖脂代谢健康报告生成工具</h1>
+        <h1>{{ reportData.package === 'p02' ? '肠道功能' : '糖脂代谢' }}健康报告生成工具</h1>
         <p class="subtitle">OCR 解析 → gpt-image-2 生成 10 页 A4 报告</p>
       </header>
       <DataForm
@@ -285,6 +287,7 @@ async function retryFailed() {
         :derived="reportData.derived"
         :risks="reportData.risks"
         :patient="reportData.patient"
+        :package="reportData.package"
         @retry="retryFailed"
       />
     </main>

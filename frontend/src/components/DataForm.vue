@@ -184,6 +184,7 @@ async function runParse(file: File) {
       useOcr: props.data.ocr.useOcr,
       aliyunAccessKeyId: props.data.ocr.aliyunAccessKeyId,
       aliyunAccessKeySecret: props.data.ocr.aliyunAccessKeySecret,
+      package: props.data.package,
     })
     emit('parsed', data)
   } catch (err: any) {
@@ -211,6 +212,16 @@ function onLogoChange(e: Event) {
 
 <template>
   <div class="form">
+    <section class="card">
+      <h3>0. 报告套餐</h3>
+      <label>选择套餐
+        <select v-model="props.data.package">
+          <option value="p01">糖脂代谢综合评估健康管理报告</option>
+          <option value="p02">肠道功能综合评估健康管理报告</option>
+        </select>
+      </label>
+    </section>
+
     <section class="card">
       <h3>1. OCR 凭证（阿里云）</h3>
       <label class="checkbox">

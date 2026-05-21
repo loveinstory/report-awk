@@ -21,14 +21,11 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from .ocr import ocr_pdf, test_credentials as ocr_test_credentials
-from .parser import parse_text, parse_pdf as parse_pdf_native
-from .metrics import compute_derived, judge_status, assess_risks
-from .prompts import PAGES, render_prompt
-from .context import build_context
 from .image_gen import generate_image, ImageGenError, test_endpoint as image_test_endpoint
 from .pdf_builder import build_pdf
 from . import tasks as task_mod
 from . import config as config_mod
+from .packages import get_package
 
 app = FastAPI(title="糖脂代谢健康报告生成 API")
 
@@ -78,12 +75,13 @@ def post_config(cfg: dict):
     return {"ok": True}
 
 
-def _enrich(parsed: dict) -> dict:
+def _enrich(parsed: dict, package: str) -> dict:
+    pkg = get_package(package)
     indicators = parsed.get("indicators", {})
     for key, item in indicators.items():
-        item["judge"] = judge_status(key, item.get("value"))
-    derived = compute_derived(indicators)
-    risks = assess_risks(indicators, derived)
+        item["judge"] = pkg.judge_status(key, item.get("value"))
+    derived = pkg.compute_derived(indicators)
+    risks = pkg.assess_risks(indicators, derived)
     return {
         "patient": parsed.get("patient", {}),
         "indicators": indicators,
@@ -100,6 +98,7 @@ async def parse_endpoint(
     aliyun_access_key_id: Optional[str] = Form(None),
     aliyun_access_key_secret: Optional[str] = Form(None),
     use_ocr: bool = Form(True),
+    package: str = Form("p01"),
 ):
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "仅支持 PDF 文件")
@@ -113,6 +112,7 @@ async def parse_endpoint(
     log_dir = LOG_ROOT / f"{timestamp}_{_safe_stem(file.filename)}"
 
     try:
+        pkg = get_package(package)
         if use_ocr and aliyun_access_key_id and aliyun_access_key_secret:
             log_dir.mkdir(parents=True, exist_ok=True)
             try:
@@ -122,15 +122,15 @@ async def parse_endpoint(
                     aliyun_access_key_secret,
                     log_dir=log_dir,
                 )
-                parsed = parse_text(text, source_name=Path(file.filename).name)
+                parsed = pkg.parse_text(text, source_name=Path(file.filename).name)
             except Exception as e:
                 raise HTTPException(500, f"OCR 失败: {e}")
         else:
-            parsed = parse_pdf_native(tmp_path)
+            parsed = pkg.parse_pdf(tmp_path)
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 
-    enriched = _enrich(parsed)
+    enriched = _enrich(parsed, package)
     if log_dir.exists():
         (log_dir / "parsed.json").write_text(
             json.dumps(enriched, ensure_ascii=False, indent=2),
@@ -174,6 +174,7 @@ async def test_image_gen_endpoint(req: ImageGenTestRequest):
 
 
 class GenerateStartRequest(BaseModel):
+    package: str = "p01"
     patient: dict
     indicators: dict
     derived: dict
@@ -190,12 +191,13 @@ async def generate_start(req: GenerateStartRequest):
     if not req.image_base_url or not req.image_api_key:
         raise HTTPException(400, "请填写图像生成 base_url 与 API Key")
 
+    pkg = get_package(req.package)
     parsed = {"patient": req.patient, "indicators": req.indicators}
-    base_ctx = build_context(parsed, req.derived, req.risks, req.brand)
+    base_ctx = pkg.build_context(parsed, req.derived, req.risks, req.brand)
 
     task = task_mod.create_task(OUTPUT_ROOT)
 
-    asyncio.create_task(_run_generation(task, base_ctx, req))
+    asyncio.create_task(_run_generation(task, base_ctx, req, pkg))
     return {"task_id": task.task_id}
 
 
@@ -278,13 +280,13 @@ def _composite_logo(img_path: str, logo_path: str, target_size: tuple[int, int] 
         traceback.print_exc()
 
 
-async def _make_safe_prompt(idx: int, ctx: dict) -> str:
+def _make_safe_prompt(package: str, idx: int, ctx: dict) -> str:
     """被内容政策拦截时，返回不含医疗/饮食词汇的简化版 prompt"""
     page_num = ctx.get("PAGE_NUM", f"{idx+1:02d}")
     primary = ctx.get("PRIMARY_COLOR", "#1B6FB0")
     secondary = ctx.get("SECONDARY_COLOR", "#4A9D5E")
 
-    safe_prompts = {
+    p01_safe = {
         0: f"""Professional medical health report cover page. A4 portrait. Pure white background.
 TOP-LEFT: blank (logo will be added later).
 CENTER: '糖脂代谢功能评估' bold large text in {primary}.
@@ -349,27 +351,99 @@ TOP-LEFT blank (logo later). Title: '知识科普与长期健康管理'.
 Content: health tip text, disclaimer box, company contact info.
 FOOTER centered, page '{page_num}' right. Colors: {primary} blue, {secondary} green.""",
     }
-    return safe_prompts.get(idx, f"Professional report page {page_num}. White background. A4 portrait.")
+
+    p02_safe = {
+        0: f"""Professional medical health report cover page. A4 portrait. Pure white background.
+TOP-LEFT: blank (logo will be added later).
+CENTER: '肠道功能综合评估' bold large text in {primary}.
+CENTER: '健康管理报告' second line bold in {primary}.
+Center: soft blue-green abstract scientific illustration.
+BOTTOM: patient info card with name, gender, age, phone, company, sample_id, date.
+FOOTER: company name centered, page number '{page_num}' bottom right.
+Color scheme: {primary} blue, {secondary} green.""",
+
+        1: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). TOP-RIGHT: '{page_num}' badge in {primary}.
+Title: '评估结果概览'.
+Content: 2 indicator cards (FC, Total IgE) with values and status badges.
+AI summary card below.
+FOOTER: company name centered, page '{page_num}' right.
+Colors: {primary} blue, {secondary} green.""",
+
+        2: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '肠道微生态深度评估'.
+Content: gut microbiome overview card, dysbiosis signs list.
+Summary checklist. FOOTER centered page '{page_num}'.
+Colors: {primary} blue, {secondary} green.""",
+
+        3: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '肠道屏障功能分析'.
+Content: gut barrier function card, leaky gut markers.
+Interpretation box. FOOTER centered page '{page_num}'.
+Colors: {primary} blue, {secondary} green.""",
+
+        4: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '肠道炎症与免疫功能'.
+Content: FC result card with value and status, Total IgE card.
+Immune interpretation box. FOOTER centered page '{page_num}'.
+Colors: {primary} blue, {secondary} green.""",
+
+        5: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '消化吸收功能综合评估'.
+Content: digestion function card, absorption metrics.
+Summary checklist. FOOTER centered page '{page_num}'.
+Colors: {primary} blue, {secondary} green.""",
+
+        6: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '精准干预方案 · 饮食管理'.
+Content: diet principle card, three color-light food guide (green/yellow/red),
+daily diet plan suggestion. FOOTER centered page '{page_num}'.
+Colors: {primary} blue, {secondary} green.""",
+
+        7: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '精准干预方案 · 运动与生活方式'.
+Content: exercise prescription card, lifestyle adjustment card,
+mental health and stress management card.
+FOOTER centered page '{page_num}'. Colors: {primary} blue, {secondary} green.""",
+
+        8: f"""Professional medical health report page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '营养素补充与功能医学干预'.
+Content: nutrition supplements card, functional medicine card.
+FOOTER centered page '{page_num}'. Colors: {primary} blue, {secondary} green.""",
+
+        9: f"""Professional medical health report closing page. A4 portrait. White background.
+TOP-LEFT blank (logo later). Title: '知识科普与长期健康管理'.
+Content: health tip text, disclaimer box, company contact info.
+FOOTER centered, page '{page_num}' right. Colors: {primary} blue, {secondary} green.""",
+    }
+
+    safe_map = {"p01": p01_safe, "p02": p02_safe}
+    return safe_map.get(package, p01_safe).get(idx, f"Professional report page {page_num}. White background. A4 portrait.")
 
 
-async def _run_generation(task, base_ctx: dict, req: GenerateStartRequest):
+async def _run_generation(task, base_ctx: dict, req: GenerateStartRequest, pkg):
     task.status = "running"
     image_paths = []
     patient = req.patient or {}
+    pkg_meta = {
+        "p01": "糖脂代谢健康管理报告",
+        "p02": "肠道功能健康管理报告",
+    }
     pdf_name_parts = [
-        "糖脂代谢健康管理报告",
+        pkg_meta.get(req.package, "健康管理报告"),
         req.brand.get("companyName", ""),
         patient.get("name", ""),
         patient.get("report_date", ""),
     ]
     pdf_filename = "_".join(p for p in pdf_name_parts if p) + ".pdf"
+    pages = pkg.PAGES
 
     try:
         logo_path = _save_logo(req.brand)
-        for idx, page in enumerate(PAGES):
+        for idx, page in enumerate(pages):
             page_num = f"{idx + 1:02d}"
             ctx = {**base_ctx, "PAGE_NUM": page_num}
-            prompt = render_prompt(idx, ctx)
+            prompt = pkg.render_prompt(idx, ctx)
 
             await task_mod.emit(task, {
                 "type": "page_start",
@@ -393,7 +467,7 @@ async def _run_generation(task, base_ctx: dict, req: GenerateStartRequest):
                 if "content_policy_violation" in err_str or "content_filter" in err_str:
                     print(f"[_run_generation] content_policy_violation，第 {idx} 页改用简化 prompt 重试")
                     try:
-                        simple_prompt = _make_safe_prompt(idx, ctx)
+                        simple_prompt = _make_safe_prompt(req.package, idx, ctx)
                         img_bytes = await asyncio.to_thread(
                             generate_image,
                             req.image_base_url,
@@ -491,6 +565,7 @@ async def _run_generation(task, base_ctx: dict, req: GenerateStartRequest):
 
 
 class GenerateRetryRequest(BaseModel):
+    package: str = "p01"
     task_id: str
     failed_indices: list[int]
     patient: dict
@@ -516,17 +591,19 @@ async def generate_retry(req: GenerateRetryRequest):
 
 
 async def _retry_failed_pages(task, req: GenerateRetryRequest):
+    pkg = get_package(req.package)
     task.status = "retrying"
     parsed = {"patient": req.patient, "indicators": req.indicators}
-    base_ctx = build_context(parsed, req.derived, req.risks, req.brand)
+    base_ctx = pkg.build_context(parsed, req.derived, req.risks, req.brand)
     done_count = 0
+    pages = pkg.PAGES
 
     try:
         logo_path = _save_logo(req.brand)
         for idx in req.failed_indices:
-            if idx >= len(PAGES):
+            if idx >= len(pages):
                 continue
-            page = PAGES[idx]
+            page = pages[idx]
             page_num = f"{idx + 1:02d}"
 
             await task_mod.emit(task, {
@@ -538,7 +615,7 @@ async def _retry_failed_pages(task, req: GenerateRetryRequest):
 
             try:
                 ctx = {**base_ctx, "PAGE_NUM": page_num}
-                prompt = render_prompt(idx, ctx)
+                prompt = pkg.render_prompt(idx, ctx)
                 img_bytes = await asyncio.to_thread(
                     generate_image,
                     req.image_base_url,
@@ -552,7 +629,7 @@ async def _retry_failed_pages(task, req: GenerateRetryRequest):
                 if "content_policy_violation" in err_str or "content_filter" in err_str:
                     print(f"[_retry_failed_pages] content_policy_violation，第 {idx} 页改用简化 prompt 重试")
                     try:
-                        simple_prompt = _make_safe_prompt(idx, ctx)
+                        simple_prompt = _make_safe_prompt(req.package, idx, ctx)
                         img_bytes = await asyncio.to_thread(
                             generate_image,
                             req.image_base_url,
@@ -603,7 +680,7 @@ async def _retry_failed_pages(task, req: GenerateRetryRequest):
         if all_pages:
             image_paths = []
             for idx, p in enumerate(all_pages):
-                page_file = PAGES[idx]["filename"]
+                page_file = pages[idx]["filename"]
                 img_path = task.output_dir / page_file
                 if img_path.exists():
                     image_paths.append(str(img_path))

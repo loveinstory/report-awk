@@ -21,13 +21,20 @@ export interface Indicator {
   ref: string
   unit: string
   judge?: IndicatorJudge
+  items?: Record<string, string>
 }
 
 export interface Derived {
+  // P01
   TG_HDL_RATIO?: number
   HOMA_IR?: number
   NON_HDL_C?: number
   APO_RATIO?: number
+  // P02
+  FC_DISPLAY?: string | number
+  TOTAL_IGE_DISPLAY?: string | number
+  IGE_POSITIVE_COUNT?: number
+  IGE_TOTAL_ITEMS?: number
 }
 
 export interface RiskItem {
@@ -36,9 +43,14 @@ export interface RiskItem {
 }
 
 export interface Risks {
-  cardiovascular: RiskItem
-  metabolic: RiskItem
-  diabetes: RiskItem
+  // P01
+  cardiovascular?: RiskItem
+  metabolic?: RiskItem
+  diabetes?: RiskItem
+  // P02
+  gut_inflammation?: RiskItem
+  allergy?: RiskItem
+  digestion?: RiskItem
 }
 
 export interface BrandConfig {
@@ -66,6 +78,7 @@ export interface ImageGenConfig {
 }
 
 export interface ReportData {
+  package: 'p01' | 'p02'
   patient: Patient
   indicators: Record<string, Indicator>
   derived: Derived
