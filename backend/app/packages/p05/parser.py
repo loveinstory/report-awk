@@ -10,20 +10,20 @@ INDICATOR_ALIASES = {
     "ACTH":     ["促肾上腺皮质激素（ACTH）", "促肾上腺皮质激素(ACTH)", "促肾上腺皮质激素", "ACTH"],
     "CORT":     ["皮质醇（CORT）", "皮质醇(CORT)", "皮质醇", "CORT"],
     "NE":       ["去甲肾上腺素(NE)", "去甲肾上腺素", "NE"],
-    "E":        ["肾上腺素(E)", "肾上腺素", "E"],
-    "DA":       ["多巴胺(DA)", "多巴胺", "DA"],
+    "E":        ["肾上腺素"],
+    "DA":       ["多巴胺"],
     "HVA":      ["高香草酸(HVA)", "高香草酸", "HVA"],
     "VMA":      ["香草扁桃酸(VMA)", "香草扁桃酸", "VMA"],
     "MN":       ["3-甲氧基肾上腺素(MN)", "3-甲氧基肾上腺素", "MN"],
     "NMN":      ["3-甲氧基去甲肾上腺素(NMN)", "3-甲氧基去甲肾上腺素", "NMN"],
-    "MT_3":     ["3-甲氧基酪胺(MT_3)", "3-甲氧基酪胺", "3-甲氧基醋酸", "MT_3"],
-    "FT3":      ["游离T3（FT3）", "游离T3(FT3)", "游离三碘甲状腺原氨酸（FT3）", "游离三碘甲腺原氨酸(FT3)", "游离三碘甲腺原氨酸", "FT3"],
-    "FT4":      ["游离T4（FT4）", "游离T4(FT4)", "游离四碘甲腺原氨酸（FT4）", "游离四碘甲腺原氨酸(FT4)", "游离四碘甲腺原氨酸", "FT4"],
-    "T3":       ["总T3（T3）", "总T3(T3)", "三碘甲状腺原氨酸（T3）", "三碘甲状腺原氨酸(T3)", "三碘甲腺原氨酸", "T3"],
-    "T4":       ["总T4（T4）", "总T4(T4)", "甲状腺素（T4）", "甲状腺素(T4)", "四碘甲腺原氨酸", "T4"],
-    "TSH":      ["促甲状腺激素（TSH）", "促甲状腺激素(TSH)", "促甲状腺激素", "TSH"],
-    "TGAb":     ["抗甲状腺球蛋白抗体（TGAb）", "抗甲状腺球蛋白抗体(TGAb)", "甲状腺球蛋白抗体", "TGAb"],
-    "TPOAb":    ["抗甲状腺过氧化物酶抗体（TPOAb）", "抗甲状腺过氧化物酶抗体(TPOAb)", "甲状腺过氧化物酶抗体", "TPOAb"],
+    "MT_3":     ["3-甲氧基酪胺(MT_3)", "3-甲氧基酪胺", "MT_3"],
+    "FT3":      ["游离T3(FT3)", "游离T3（FT3）", "游离三碘甲状腺原氨酸(FT3)", "游离三碘甲状腺原氨酸（FT3）", "游离三碘甲腺原氨酸", "FT3"],
+    "FT4":      ["游离T4(FT4)", "游离T4（FT4）", "游离四碘甲腺原氨酸(FT4)", "游离四碘甲腺原氨酸（FT4）", "游离四碘甲腺原氨酸", "FT4"],
+    "T3":       ["三碘甲状腺原氨酸(T3)", "三碘甲状腺原氨酸（T3）", "总T3(T3)", "总T3（T3）", "三碘甲腺原氨酸", "T3"],
+    "T4":       ["甲状腺素(T4)", "甲状腺素（T4）", "总T4(T4)", "总T4（T4）", "四碘甲腺原氨酸", "T4"],
+    "TSH":      ["促甲状腺激素(TSH)", "促甲状腺激素（TSH）", "促甲状腺激素", "TSH"],
+    "TGAb":     ["抗甲状腺球蛋白抗体(TGAb)", "抗甲状腺球蛋白抗体（TGAb）", "甲状腺球蛋白抗体", "TGAb"],
+    "TPOAb":    ["抗甲状腺过氧化物酶抗体(TPOAb)", "抗甲状腺过氧化物酶抗体（TPOAb）", "甲状腺过氧化物酶抗体", "TPOAb"],
 }
 
 UNITS = {
@@ -147,12 +147,14 @@ def _parse_tail(tail: str, key: str):
     """
     tail = tail.strip()
     tail = re.sub(r"^[：:.\s•·\-–—‒]+", "", tail)
+    if not tail:
+        return None
 
-    # Try numeric with optional < > prefix
-    m = re.match(r"^([<>=]?\s*[\d.]+)\s*(.*)", tail)
-    if m:
-        raw_val = m.group(1).strip()
-        rest = m.group(2).strip()
+    # Skip non-numeric prefix (e.g. "LC-MS/MS法") to find the first value
+    numeric_match = re.search(r"^[^0-9<>≤≥]*?([<>=]?\s*[0-9][\d.]*)", tail)
+    if numeric_match:
+        raw_val = numeric_match.group(1).strip()
+        rest = tail[numeric_match.end():].strip()
         # Extract reference range: first try "125.5-574.4" range pattern
         # (dots in numbers avoid matching times like "06:00-10:00")
         ref = ""
