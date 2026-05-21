@@ -12,7 +12,7 @@ const props = defineProps<{
   derived: Derived
   risks: Risks
   patient: Patient
-  package?: 'p01' | 'p02'
+  package?: 'p01' | 'p02' | 'p05'
 }>()
 
 const emit = defineEmits<{
@@ -24,7 +24,9 @@ const totalCount = computed(() => props.pages.length || 10)
 const errorPageCount = computed(() => props.pages.filter((p) => p.status === 'error').length)
 const hasErrorPages = computed(() => errorPageCount.value > 0)
 
+const isP01 = computed(() => props.package === 'p01' || !props.package)
 const isP02 = computed(() => props.package === 'p02')
+const isP05 = computed(() => props.package === 'p05')
 
 function indicatorRow(key: string, label: string) {
   const item = props.indicators[key]
@@ -55,6 +57,26 @@ const p01IndicatorList = computed(() => [
 const p02IndicatorList = computed(() => [
   indicatorRow('FC', '粪便钙卫蛋白 (FC)'),
   indicatorRow('TOTAL_IGE', '特异性总IgE'),
+])
+
+const p05IndicatorList = computed(() => [
+  indicatorRow('ACTH', '促肾上腺皮质激素 (ACTH)'),
+  indicatorRow('CORT', '皮质醇 (CORT)'),
+  indicatorRow('NE', '去甲肾上腺素 (NE)'),
+  indicatorRow('E', '肾上腺素 (E)'),
+  indicatorRow('DA', '多巴胺 (DA)'),
+  indicatorRow('HVA', '高香草酸 (HVA)'),
+  indicatorRow('VMA', '香草扁桃酸 (VMA)'),
+  indicatorRow('MN', '3-甲氧基肾上腺素 (MN)'),
+  indicatorRow('NMN', '3-甲氧基去甲肾上腺素 (NMN)'),
+  indicatorRow('MT_3', '3-甲氧基酪胺 (MT_3)'),
+  indicatorRow('FT3', '游离T3 (FT3)'),
+  indicatorRow('FT4', '游离T4 (FT4)'),
+  indicatorRow('T3', '总T3 (T3)'),
+  indicatorRow('T4', '总T4 (T4)'),
+  indicatorRow('TSH', '促甲状腺激素 (TSH)'),
+  indicatorRow('TGAb', '甲状腺球蛋白抗体 (TGAb)'),
+  indicatorRow('TPOAb', '甲状腺过氧化物酶抗体 (TPOAb)'),
 ])
 
 const igeAllergenList = computed(() => {
@@ -90,6 +112,23 @@ const riskItems = computed(() => {
     { key: 'digestion', label: '消化吸收风险', score: r.digestion?.score ?? '-', level: r.digestion?.level ?? '-' },
   ]
 })
+
+const p05RiskItems = computed(() => {
+  const r = props.risks as unknown as Record<string, { score?: number | string; level?: string }>
+  return [
+    { key: 'stress_axis', label: '压力轴风险', score: r.stress_axis?.score ?? '-', level: r.stress_axis?.level ?? '-' },
+    { key: 'thyroid', label: '甲状腺功能风险', score: r.thyroid?.score ?? '-', level: r.thyroid?.level ?? '-' },
+    { key: 'autonomic', label: '自主神经功能风险', score: r.autonomic?.score ?? '-', level: r.autonomic?.level ?? '-' },
+  ]
+})
+
+const p05DerivedItems = computed(() => [
+  { label: 'HPA轴状态', value: props.derived.HPA_STATUS ?? '-' },
+  { label: '甲状腺状态', value: props.derived.THYROID_STATUS ?? '-' },
+  { label: '甲状腺自身免疫', value: props.derived.THYROID_AUTOIMMUNE ?? '-' },
+  { label: '交感张力', value: props.derived.SYMPATHETIC_TONE ?? '-' },
+  { label: '儿茶酚胺代谢', value: props.derived.CATECHOLAMINE_METABOLISM ?? '-' },
+])
 </script>
 
 <template>
@@ -98,7 +137,7 @@ const riskItems = computed(() => {
       <h2>OCR 解析结果预览</h2>
 
       <!-- P01 糖脂代谢 -->
-      <template v-if="!isP02">
+      <template v-if="isP01">
         <div class="patient-card">
           <h3>受检者信息</h3>
           <div class="grid">
@@ -140,7 +179,7 @@ const riskItems = computed(() => {
       </template>
 
       <!-- P02 肠道功能 -->
-      <template v-else>
+      <template v-else-if="isP02">
         <div class="patient-card">
           <h3>受检者信息</h3>
           <div class="grid">
@@ -205,6 +244,56 @@ const riskItems = computed(() => {
           <h3>风险评估</h3>
           <ul>
             <li v-for="item in riskItems" :key="item.key">
+              {{ item.label }}: <b>{{ item.level }}（评分 {{ item.score }}）</b>
+            </li>
+          </ul>
+        </div>
+      </template>
+
+      <!-- P05 压力激素与睡眠状态评估 -->
+      <template v-else-if="isP05">
+        <div class="patient-card">
+          <h3>受检者信息</h3>
+          <div class="grid">
+            <div><span>姓名：</span>{{ patient.name || '-' }}</div>
+            <div><span>性别：</span>{{ patient.gender || '-' }}</div>
+            <div><span>年龄：</span>{{ patient.age ?? '-' }}</div>
+            <div><span>送检单位：</span>{{ patient.company || '-' }}</div>
+            <div><span>样本编号：</span>{{ patient.sample_id || '-' }}</div>
+            <div><span>报告日期：</span>{{ patient.report_date || '-' }}</div>
+          </div>
+        </div>
+
+        <div class="indicators-card">
+          <h3>核心指标</h3>
+          <table>
+            <thead>
+              <tr><th>项目</th><th>实测值</th><th>参考</th><th>状态</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in p05IndicatorList" :key="row.label">
+                <td>{{ row.label }}</td>
+                <td><span :style="{ color: row.color, fontWeight: 600 }">{{ row.value }}</span><span class="unit">{{ row.unit }}</span></td>
+                <td>{{ row.ref }}</td>
+                <td><span class="badge" :style="{ background: row.color }">{{ row.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="derived-card">
+          <h3>派生指标</h3>
+          <ul>
+            <li v-for="item in p05DerivedItems" :key="item.label">
+              {{ item.label }}: <b>{{ item.value }}</b>
+            </li>
+          </ul>
+        </div>
+
+        <div class="derived-card">
+          <h3>风险评估</h3>
+          <ul>
+            <li v-for="item in p05RiskItems" :key="item.key">
               {{ item.label }}: <b>{{ item.level }}（评分 {{ item.score }}）</b>
             </li>
           </ul>

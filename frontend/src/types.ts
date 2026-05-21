@@ -35,6 +35,13 @@ export interface Derived {
   TOTAL_IGE_DISPLAY?: string | number
   IGE_POSITIVE_COUNT?: number
   IGE_TOTAL_ITEMS?: number
+  // P05
+  HPA_STATUS?: string
+  THYROID_STATUS?: string
+  THYROID_AUTOIMMUNE?: string
+  THYROID_NOTE?: string
+  SYMPATHETIC_TONE?: string
+  CATECHOLAMINE_METABOLISM?: string
 }
 
 export interface RiskItem {
