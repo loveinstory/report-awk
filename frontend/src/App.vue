@@ -271,8 +271,8 @@ async function retryFailed() {
   <div class="app-layout">
     <aside class="sidebar">
       <header class="sidebar-header">
-        <h1>{{ reportData.package === 'p02' ? '肠道功能' : '糖脂代谢' }}健康报告生成工具</h1>
-        <p class="subtitle">OCR 解析 → gpt-image-2 生成 10 页 A4 报告</p>
+        <h1>{{ reportData.package === 'p02' ? '肠道功能' : reportData.package === 'p05' ? '压力激素' : reportData.package === 'p99' ? '深度肠道菌群' : '糖脂代谢' }}健康报告生成工具</h1>
+        <p class="subtitle">OCR 解析 → gpt-image-2 生成报告</p>
       </header>
       <DataForm
         ref="dataFormRef"
