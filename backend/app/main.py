@@ -418,6 +418,7 @@ FOOTER centered, page '{page_num}' right. Colors: {primary} blue, {secondary} gr
     }
 
     safe_map = {"p01": p01_safe, "p02": p02_safe}
+    # p05 and p99 also use their own prompts which are descriptive enough
     return safe_map.get(package, p01_safe).get(idx, f"Professional report page {page_num}. White background. A4 portrait.")
 
 
@@ -428,6 +429,8 @@ async def _run_generation(task, base_ctx: dict, req: GenerateStartRequest, pkg):
     pkg_meta = {
         "p01": "糖脂代谢健康管理报告",
         "p02": "肠道功能健康管理报告",
+        "p05": "压力激素健康管理报告",
+        "p99": "深度肠道菌群健康管理报告",
     }
     pdf_name_parts = [
         pkg_meta.get(req.package, "健康管理报告"),

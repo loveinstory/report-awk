@@ -85,7 +85,7 @@ export interface ImageGenConfig {
 }
 
 export interface ReportData {
-  package: 'p01' | 'p02' | 'p05'
+  package: 'p01' | 'p02' | 'p05' | 'p99'
   patient: Patient
   indicators: Record<string, Indicator>
   derived: Derived
