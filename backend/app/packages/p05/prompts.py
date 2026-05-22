@@ -4,16 +4,16 @@ PRIMARY_COLOR = "#3881B1"
 SECONDARY_COLOR = "#509A45"
 
 PAGES = [
-    {"index": 0,  "page_num": "01", "title": "封面"},
-    {"index": 1,  "page_num": "02", "title": "评估结果概览"},
-    {"index": 2,  "page_num": "03", "title": "压力轴深度评估"},
-    {"index": 3,  "page_num": "04", "title": "儿茶酚胺谱分析"},
-    {"index": 4,  "page_num": "05", "title": "代谢效率评估"},
-    {"index": 5,  "page_num": "06", "title": "甲状腺功能评估"},
-    {"index": 6,  "page_num": "07", "title": "睡眠与节律分析"},
-    {"index": 7,  "page_num": "08", "title": "精准干预·营养补充"},
-    {"index": 8,  "page_num": "09", "title": "精准干预·生活方式"},
-    {"index": 9,  "page_num": "10", "title": "知识科普与封底"},
+    {"index": 0,  "page_num": "01", "title": "封面",           "filename": "page_01_cover.png"},
+    {"index": 1,  "page_num": "02", "title": "评估结果概览",   "filename": "page_02_overview.png"},
+    {"index": 2,  "page_num": "03", "title": "压力轴深度评估", "filename": "page_03_hpa.png"},
+    {"index": 3,  "page_num": "04", "title": "儿茶酚胺谱分析",  "filename": "page_04_catecholamines.png"},
+    {"index": 4,  "page_num": "05", "title": "代谢效率评估",   "filename": "page_05_metabolism.png"},
+    {"index": 5,  "page_num": "06", "title": "甲状腺功能评估",  "filename": "page_06_thyroid.png"},
+    {"index": 6,  "page_num": "07", "title": "睡眠与节律分析",  "filename": "page_07_sleep.png"},
+    {"index": 7,  "page_num": "08", "title": "精准干预·营养补充", "filename": "page_08_nutrition.png"},
+    {"index": 8,  "page_num": "09", "title": "精准干预·生活方式", "filename": "page_09_lifestyle.png"},
+    {"index": 9,  "page_num": "10", "title": "知识科普与封底",  "filename": "page_10_final.png"},
 ]
 
 
@@ -43,6 +43,7 @@ def render_prompt(idx: int, ctx: dict) -> str:
 
 
 def _logo_block():
+    """封面页的完整 logo 模块：logo + 公司名."""
     return (
         "TOP-LEFT: [[LOGO]] logo, width 48px, height 48px, rounded 12px corner, "
         "gradient fill #3881B1 to #509A45, centered white '安' character font-size 20px bold. "
@@ -50,10 +51,15 @@ def _logo_block():
     )
 
 
+def _logo_block_header():
+    """内页页眉的 logo 模块：仅 logo 图片，不生成文字."""
+    return "TOP-LEFT: [[LOGO]] logo, width 44px, height 44px, rounded 10px corner. "
+
+
 def _header(page_num: str):
     return (
         f"HEADER: "
-        f"{_logo_block()}"
+        f"{_logo_block_header()}"
         f"CENTER: '健康评估报告' color #888 font-size 11px. "
         f"TOP-RIGHT: rounded badge #3881B1 white '{page_num}' font-size 12px font-weight bold. "
         f"Thin 3px #3881B1 divider below header. "
