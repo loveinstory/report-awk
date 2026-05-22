@@ -82,6 +82,9 @@ def _enrich(parsed: dict, package: str) -> dict:
         item["judge"] = pkg.judge_status(key, item.get("value"))
     derived = pkg.compute_derived(indicators)
     risks = pkg.assess_risks(indicators, derived)
+    print(f"[_enrich] package={package}, indicator_keys={list(indicators.keys())}")
+    print(f"[_enrich] derived_keys={list(derived.keys())}")
+    print(f"[_enrich] risks_keys={list(risks.keys())}")
     return {
         "patient": parsed.get("patient", {}),
         "indicators": indicators,

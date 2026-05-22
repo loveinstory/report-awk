@@ -54,9 +54,13 @@ export async function parseLabPdf(file: File, opts: ParseOptions) {
   if (opts.aliyunAccessKeyId) form.append('aliyun_access_key_id', opts.aliyunAccessKeyId)
   if (opts.aliyunAccessKeySecret) form.append('aliyun_access_key_secret', opts.aliyunAccessKeySecret)
   form.append('package', opts.package ?? 'p01')
+  console.log('[API] parseLabPdf 请求:', { package: opts.package, useOcr: opts.useOcr, fileName: file.name })
   const res = await client.post('/parse', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
+  console.log('[API] parseLabPdf 响应 keys:', Object.keys(res.data))
+  console.log('[API] parseLabPdf indicators keys:', Object.keys(res.data.indicators ?? {}))
+  console.log('[API] parseLabPdf patient:', JSON.stringify(res.data.patient))
   return res.data
 }
 

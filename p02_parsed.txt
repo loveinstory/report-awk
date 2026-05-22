@@ -1,0 +1,22 @@
+IGE_ALL items:
+IGE_01: 阴性 chars:['0x9634', '0x6027']
+IGE_02: 阴性 chars:['0x9634', '0x6027']
+IGE_03: 阴性 chars:['0x9634', '0x6027']
+IGE_04: 阴性 chars:['0x9634', '0x6027']
+IGE_05: 阴性 chars:['0x9634', '0x6027']
+IGE_06: 阴性 chars:['0x9634', '0x6027']
+IGE_07: 阴性 chars:['0x9634', '0x6027']
+IGE_08: 阴性 chars:['0x9634', '0x6027']
+IGE_09: 阴性 chars:['0x9634', '0x6027']
+IGE_10: 阴性 chars:['0x9634', '0x6027']
+IGE_11: 阴性 chars:['0x9634', '0x6027']
+IGE_12: 阴性 chars:['0x9634', '0x6027']
+IGE_13: 阴性 chars:['0x9634', '0x6027']
+IGE_14: 阴性 chars:['0x9634', '0x6027']
+patient.name: 测试
+patient.gender: 男
+patient.age: 16
+patient.company: 安徽汉康健康科技有限公司
+patient.sample_id: 0079000094226
+patient.sample_date: 2025-06-08
+patient.report_date: 2025-06-08

@@ -685,6 +685,7 @@ def _parse_immunity(text: str) -> dict | None:
 
 
 def parse_text(text: str, source_name: str = "") -> dict:
+    print(f"[P99 parse_text] source={source_name}, text_len={len(text)}")
     result = {
         "source_file": source_name,
         "patient": _extract_patient(text),
@@ -696,66 +697,81 @@ def parse_text(text: str, source_name: str = "") -> dict:
     gmhi = _parse_gmhi(text)
     if gmhi is not None:
         result["indicators"]["GMHI"] = {"value": gmhi}
+        print(f"[P99 parse_text] GMHI = {gmhi}")
 
     # Shannon diversity index
     shannon = _parse_shannon_index(text)
     if shannon is not None:
         result["indicators"]["SHANNON_INDEX"] = {"value": shannon}
+        print(f"[P99 parse_text] SHANNON_INDEX = {shannon}")
 
     # Intestinal age
     intestinal_age = _parse_intestinal_age(text)
     if intestinal_age is not None:
         result["indicators"]["INTESTINAL_AGE"] = intestinal_age
+        print(f"[P99 parse_text] INTESTINAL_AGE = {intestinal_age}")
 
     # B/E index
     be_idx = _parse_be_index(text)
     if be_idx is not None:
         result["indicators"]["BE_INDEX"] = {"value": be_idx}
+        print(f"[P99 parse_text] BE_INDEX = {be_idx}")
 
     # Enterotype
     enterotype = _parse_enterotype(text)
     if enterotype is not None:
         result["indicators"]["ENTEROTYPE"] = {"value": enterotype}
+        print(f"[P99 parse_text] ENTEROTYPE = {enterotype}")
 
     # Phylum data (page 11 of source PDF)
     phyla = _parse_phylum_table(text)
     if phyla:
         result["indicators"]["PHYLUM"] = {"items": phyla}
+        print(f"[P99 parse_text] PHYLUM count = {len(phyla)}")
 
     # F/B ratio (calculated from phylum data)
     fb_ratio = _parse_fb_ratio(text, phyla)
     if fb_ratio is not None:
         result["indicators"]["FB_RATIO"] = {"value": fb_ratio}
+        print(f"[P99 parse_text] FB_RATIO = {fb_ratio}")
 
     # Genus data (page 12 of source PDF)
     genera = _parse_genus_table(text)
     if genera:
         result["indicators"]["GENUS"] = {"items": genera}
+        print(f"[P99 parse_text] GENUS count = {len(genera)}")
 
     # Beneficial, harmful, neutral bacteria
     beneficial, harmful, neutral = _parse_bacteria_table_pages(text)
     if beneficial:
         result["indicators"]["BENEFICIAL_BACTERIA"] = {"items": beneficial}
+        print(f"[P99 parse_text] BENEFICIAL_BACTERIA count = {len(beneficial)}")
     if harmful:
         result["indicators"]["HARMFUL_BACTERIA"] = {"items": harmful}
+        print(f"[P99 parse_text] HARMFUL_BACTERIA count = {len(harmful)}")
     if neutral:
         result["indicators"]["NEUTRAL_BACTERIA"] = {"items": neutral}
+        print(f"[P99 parse_text] NEUTRAL_BACTERIA count = {len(neutral)}")
 
     # Disease risks
     risks = _parse_disease_risks(text)
     if risks:
         result["indicators"]["DISEASE_RISKS"] = {"items": risks}
+        print(f"[P99 parse_text] DISEASE_RISKS count = {len(risks)}")
 
     # Metabolism
     metabolism = _parse_metabolism(text)
     if metabolism:
         result["indicators"]["METABOLISM"] = metabolism
+        print(f"[P99 parse_text] METABOLISM = {metabolism}")
 
     # Immunity
     immunity = _parse_immunity(text)
     if immunity:
         result["indicators"]["IMMUNITY"] = immunity
+        print(f"[P99 parse_text] IMMUNITY = {immunity}")
 
+    print(f"[P99 parse_text] DONE, indicator_keys = {list(result['indicators'].keys())}")
     return result
 
 

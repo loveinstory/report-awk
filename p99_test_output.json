@@ -1,0 +1,106 @@
+{
+  "phyla": [
+    {
+      "name": "您其中占比最高的五种菌门依次为：拟杆菌门门",
+      "latin": "Bacteroidota",
+      "abundance": 36.77
+    },
+    {
+      "name": "36.77%），厚壁菌门门",
+      "latin": "Firmicutes",
+      "abundance": 34.1
+    },
+    {
+      "name": "34.10%），梭杆菌门门",
+      "latin": "Fusobacteriota",
+      "abundance": 18.59
+    },
+    {
+      "name": "Fusobacteriota,18.59%），变形菌门门",
+      "latin": "Proteobacteria",
+      "abundance": 8.82
+    },
+    {
+      "name": "8.82%），放线菌门门",
+      "latin": "Actinobacteriota",
+      "abundance": 0.45
+    }
+  ],
+  "genera": [
+    {
+      "name": "您其中占比最高的十五种菌属依次为：普雷沃菌属 9 型属",
+      "latin": "Prevotella_9",
+      "abundance": 21.42
+    },
+    {
+      "name": "21.42%），梭杆菌属属",
+      "latin": "Fusobacterium",
+      "abundance": 18.59
+    },
+    {
+      "name": "18.59%），异普雷沃菌属属",
+      "latin": "Alloprevotella",
+      "abundance": 12.15
+    },
+    {
+      "name": "12.15%），巨单胞菌属属",
+      "latin": "Megamonas",
+      "abundance": 10.94
+    },
+    {
+      "name": "10.94%），嗜血菌属属",
+      "latin": "Haemophilus",
+      "abundance": 5.53
+    },
+    {
+      "name": "5.53%），拟杆菌属属",
+      "latin": "Bacteroides",
+      "abundance": 2.98
+    },
+    {
+      "name": "2.98%），链接杆菌属属",
+      "latin": "Catenibacterium",
+      "abundance": 2.45
+    },
+    {
+      "name": "Catenibacterium,2.45%），罗斯氏菌属属",
+      "latin": "Roseburia",
+      "abundance": 2.18
+    },
+    {
+      "name": "Roseburia,2.18%），隆堡氏菌属属",
+      "latin": "Romboutsia",
+      "abundance": 2.16
+    },
+    {
+      "name": "Romboutsia,2.16%），粪杆菌属属",
+      "latin": "Faecalibacterium",
+      "abundance": 1.54
+    },
+    {
+      "name": "Faecalibacterium,1.54%），瘤胃球菌扭链群属",
+      "latin": "[Ruminococcus]torquesgroup",
+      "abundance": 1.21
+    },
+    {
+      "name": "[Ruminococcus]torquesgroup,1.21%），袋熊杆菌属属",
+      "latin": "Phascolarctobacterium",
+      "abundance": 1.16
+    },
+    {
+      "name": "Phascolarctobacterium,1.16%），埃希氏菌-志贺氏菌属",
+      "latin": "Escherichia-Shigella",
+      "abundance": 0.91
+    },
+    {
+      "name": "Escherichia-Shigella,0.91%），萨特菌属属",
+      "latin": "Sutterella",
+      "abundance": 0.77
+    },
+    {
+      "name": "0.77%），副萨特菌属属",
+      "latin": "Parasutterella",
+      "abundance": 0.6
+    }
+  ]
+}

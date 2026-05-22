@@ -1,0 +1,22 @@
+人 体 肠 道 菌 群 检 测 报 告
+微生物名 拉丁名 检测结果（%） 参考范围(%) 结果评价
+军团菌属 Legionella ND 0
+弧菌属 Vibrio ND 0
+克雷伯氏菌属 Klebsiella ND 0.0010-15.0087
+注：ND是“NotDetected”的缩写，代表未检出。
+10.5 中性菌检测
+微生物名 拉丁名 检测结果（%） 参考范围(%) 结果评价
+粪便拟杆菌 Bacteroidesstercoris ND 0-9.1515
+单形拟杆菌 Bacteroidesuniformis ND 0-11.0351
+狄氏副拟杆菌 Parabacteroidesdistasonis ND 0-4.3346
+Bacteroides
+多形拟杆菌 ND 0-4.3295
+thetaiotaomicron
+产酸拟杆菌 Bacteroidesacidifaciens ND 0-0.1205
+卵形拟杆菌 Bacteroidesovatus 0.0062 0-9.2406
+副拟杆菌属 Parabacteroides 0.2128 0.0050-7.2812
+考拉杆菌属 Phascolarctobacterium 1.1596 0.0050-5.0000
+真杆菌属 Eubacterium ND 3.0000-15.0000
+粪拟杆菌 Bacteroidescaccae ND 0-4.3430
+地址：安徽省合肥市庐阳区临泉路7266号安创大楼 客服支持：400-158-1959
+报告编号：20260519001 第18 页/共122 页

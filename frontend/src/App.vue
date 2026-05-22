@@ -45,6 +45,11 @@ const currentTaskId = ref<string | null>(null)
 const retryTaskId = ref<string | null>(null)
 
 function onParsed(data: any) {
+  console.log('[App] onParsed called, keys:', Object.keys(data))
+  console.log('[App] onParsed patient:', JSON.stringify(data.patient))
+  console.log('[App] onParsed indicators:', JSON.stringify(data.indicators ?? {}))
+  console.log('[App] onParsed derived:', JSON.stringify(data.derived ?? {}))
+  console.log('[App] onParsed risks:', JSON.stringify(data.risks ?? {}))
   Object.assign(reportData.patient, data.patient ?? {})
   reportData.indicators = data.indicators ?? {}
   reportData.derived = data.derived ?? {}
@@ -67,8 +72,22 @@ function initPages() {
     '代谢效率评估', '甲状腺功能评估', '睡眠与节律分析',
     '精准干预·营养补充', '精准干预·生活方式', '知识科普与封底',
   ]
-  const titles: string[] = reportData.package === 'p02' ? p02Titles
-    : reportData.package === 'p05' ? p05Titles : p01Titles
+  const p99Titles: string[] = [
+    '评估结果概览与核心指数', '关键平衡指数分析', '肠道微生物组精细分析',
+    '疾病风险评估（一）', '疾病风险评估（二）', '物质代谢与营养素评估',
+    '免疫力与生物学功能解读', '多维度综合评估总结', '精准健康干预方案（一）',
+    '精准健康干预方案（二）', '知识科普', '长期建议与免责声明',
+  ]
+  let titles: string[]
+  if (reportData.package === 'p02') {
+    titles = p02Titles
+  } else if (reportData.package === 'p05') {
+    titles = p05Titles
+  } else if (reportData.package === 'p99') {
+    titles = p99Titles
+  } else {
+    titles = p01Titles
+  }
   pages.value = titles.map((title, idx) => ({
     index: idx,
     page_num: String(idx + 1).padStart(2, '0'),

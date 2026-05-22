@@ -186,9 +186,13 @@ async function runParse(file: File) {
       aliyunAccessKeySecret: props.data.ocr.aliyunAccessKeySecret,
       package: props.data.package,
     })
+    console.log('[DataForm] runParse parsed data keys:', Object.keys(data))
+    console.log('[DataForm] runParse indicators:', JSON.stringify(data.indicators ?? {}))
+    console.log('[DataForm] runParse patient:', JSON.stringify(data.patient))
     emit('parsed', data)
   } catch (err: any) {
     errorMsg.value = err?.response?.data?.detail ?? err?.message ?? '解析失败'
+    console.error('[DataForm] runParse error:', err)
   } finally {
     uploading.value = false
   }

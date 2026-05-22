@@ -1,0 +1,18 @@
+IGE_ALL items:
+IGE_01: 阴性
+IGE_02: 阴性
+IGE_03: 阴性
+IGE_04: 阴性
+IGE_05: 阴性
+IGE_06: 阴性
+IGE_07: 阴性
+IGE_08: 阴性
+IGE_09: 阴性
+IGE_10: 阴性
+IGE_11: 阴性
+IGE_12: 阴性
+IGE_13: 阴性
+IGE_14: 阴性
+
+FC:
+{'value': 16.0, 'arrow': '', 'ref': '', 'unit': 'μg/L'}

@@ -1,0 +1,29 @@
+ght">📌 健康管理师建议：结合弱阳性结果，优先启动抗炎饮食，增加可溶性膳食纤维及特定益生菌，4周后复查动态观察。</div>
+        </div>
+
+        <!-- 过敏原全套检测 -->
+        <div class="result-card">
+            <div class="result-card-header">3.2 过敏原全套检测（14项sIgE + 总IgE）</div>
+            <div class="result-card-body">
+                <table class="test-table" style="margin-bottom:4mm;">
+                    <tr><td style="width:45%;">户尘螨/粉尘螨组合</td><td style="width:15%;">阴性</td><td style="width:25%;">鱼/虾/蟹组合</td><td style="width:15%;">阴性</td></tr>
+                    <tr><td>矮豚草/蒿组合</td><td>阴性</td><td>牛/羊肉组合</td><td>阴性</td></tr>
+                    <tr><td>猫/狗毛皮屑组合</td><td>阴性</td><td>腰果/花生/黄豆组合</td><td>阴性</td></tr>
+                    <tr><td>蟑螂/霉菌组合</td><td>阴性</td><td>芒果/小麦/律草</td><td>阴性</td></tr>
+                    <tr><td>鸡蛋白/牛奶/树组合4</td><td>阴性</td><td>特异性总IgE</td><td class="result-value positive">阳性 ↑</td></tr>
+                </table>
+                <div class="ai-box"><div class="ai-box-title">🤖 AI解读</div>您的过敏原全套检测显示：14项常见过敏原均为阴性，但「特异性总IgE」呈阳性反应，提示可能存在某种过敏体质状态，具体过敏原可能为非常规类别或交叉反应性过敏原，需进一步检测确认。</div>
+            </div>
+        </div>
+
+        <!-- 过敏免疫知识科普 -->
+        <div class="knowledge-block">
+            <div class="knowledge-title">🌿 免疫学拓展 · 总IgE升高与隐匿过敏</div>
+            <div class="knowledge-text">免疫球蛋白E（IgE）是介导I型超敏反应的关键抗体，总IgE升高往往提示特应性体质（过敏易感人群）。即便常见吸入性/食物性过敏原阴性，仍可能存在检测范围以外的致敏物质（如特殊花粉、职业性变应原、乳胶或碳水化合物交叉反应决定簇）。对于青少年而言，过敏状态也可能影响肠道屏障功能，诱发低度炎症。</div>
+            <div class="knowledge-text"><strong>🔍 精准建议：</strong> 建议记录“症状-饮食-环境日记”，进一步采用分子过敏原组分检测或皮肤点刺试验，以锁定潜在过敏原。</div>
+        </div>
+
+        <!-- 四、综合健康评估 -->
+        <div class="info-section">
+            <div class="section-header">
+                <div class="section-num

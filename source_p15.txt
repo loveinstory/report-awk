@@ -1,0 +1,30 @@
+人 体 肠 道 菌 群 检 测 报 告
+微生物名 拉丁名 检测结果（%） 参考范围(%) 结果评价
+Roseburia
+嗜菊粉罗斯氏菌 ND 0-2.2280
+inulinivorans
+乳酸明串珠菌 Leuconostoclactis ND 0-0.0021
+Leuconostoc
+肠膜明串珠菌 ND 0-0.0011
+mesenteroides
+Akkermansia
+嗜粘蛋白艾克曼菌 ND 0.0050-6.2738
+muciniphila
+Blautia
+氢营养布劳特氏菌 ND 0.0010-5.0000
+hydrogenotrophica
+穗状丁酸弧菌 Butyrivibriocrossotus ND 0.0010-2.0000
+克里斯滕森菌属 Christensenella ND 0-5.0000
+小克里斯滕森菌 Christensenellaminuta ND 0-5.0000
+注：ND是“NotDetected”的缩写，代表未检出。
+10.4 有害菌检测
+微生物名 拉丁名 检测结果（%） 参考范围(%) 结果评价
+分枝杆菌属 Mycobacterium ND 0
+偶发分枝杆菌 Mycobacteriumfortuitum ND 0
+Mycobacterium
+结核分枝杆菌 ND 0
+tuberculosis
+肠杆菌属 Enterobacter 0.0074 0.0010-2.0000
+不动杆菌属 Acinetobacter ND 0-1.1018
+地址：安徽省合肥市庐阳区临泉路7266号安创大楼 客服支持：400-158-1959
+报告编号：20260519001 第15 页/共122 页
