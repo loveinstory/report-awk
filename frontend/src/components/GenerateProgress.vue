@@ -132,10 +132,18 @@ const p05DerivedItems = computed(() => [
 ])
 
 // P99 肠道菌群
-const p99IndicatorList = computed(() => [
-  indicatorRow('GMHI', 'GMHI 指数'),
-  indicatorRow('BE_INDEX', 'B/E 指数'),
-])
+const p99IndicatorList = computed(() => {
+  const gmhi = props.indicators['GMHI']
+  const shannon = props.indicators['SHANNON_INDEX']
+  const beIdx = props.indicators['BE_INDEX']
+  const fbRatio = props.indicators['FB_RATIO']
+  return [
+    { label: 'GMHI 指数', value: gmhi?.value ?? '-', unit: '', ref: '≥60 正常，40-60 预警', status: gmhi?.value >= 60 ? '正常' : gmhi?.value >= 40 ? '预警' : '异常', color: gmhi?.value >= 60 ? '#4CAF50' : gmhi?.value >= 40 ? '#FF9800' : '#f44336' },
+    { label: 'Shannon 多样性指数', value: shannon?.value ?? '-', unit: '', ref: '正常范围', status: '-', color: '#888' },
+    { label: 'B/E 指数', value: beIdx?.value ?? '-', unit: '', ref: '>1 正常', status: beIdx?.value > 1 ? '正常' : beIdx?.value > 0.01 ? '一度损伤' : '损伤', color: beIdx?.value > 1 ? '#4CAF50' : '#FF9800' },
+    { label: 'F/B 比值', value: fbRatio?.value ?? '-', unit: '', ref: '0.1-1.0', status: '-', color: '#888' },
+  ]
+})
 
 const p99PhylumItems = computed(() => {
   const raw = (props.indicators as any)['PHYLUM']
@@ -157,6 +165,40 @@ const p99GenusItems = computed(() => {
   }))
 })
 
+const p99BeneficialItems = computed(() => {
+  const raw = (props.indicators as any)['BENEFICIAL_BACTERIA']
+  if (!raw?.items) return []
+  return raw.items.slice(0, 10).map((item: any) => ({
+    name: item.name,
+    latin: item.latin,
+    value: item.value,
+    ref: item.ref_low != null && item.ref_high != null ? `${item.ref_low}-${item.ref_high}` : '-',
+  }))
+})
+
+const p99NeutralItems = computed(() => {
+  const raw = (props.indicators as any)['NEUTRAL_BACTERIA']
+  if (!raw?.items) return []
+  return raw.items.slice(0, 8).map((item: any) => ({
+    name: item.name,
+    latin: item.latin,
+    value: item.value,
+    ref: item.ref_low != null && item.ref_high != null ? `${item.ref_low}-${item.ref_high}` : '-',
+  }))
+})
+
+const p99DiseaseRisks = computed(() => {
+  const raw = (props.indicators as any)['DISEASE_RISKS']
+  if (!raw?.items) return []
+  return raw.items.slice(0, 10).map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    type: item.type,
+    value: item.value,
+    level: item.level || '-',
+  }))
+})
+
 const p99RiskItems = computed(() => {
   const r = props.risks as unknown as Record<string, { score?: number | string; level?: string }>
   return [
@@ -168,12 +210,19 @@ const p99RiskItems = computed(() => {
 
 const p99DerivedItems = computed(() => {
   const d = props.derived as any
+  const ia = (props.indicators as any)['INTESTINAL_AGE']
+  const imm = (props.indicators as any)['IMMUNITY']
+  const et = (props.indicators as any)['ENTEROTYPE']
+  const fb = (props.indicators as any)['FB_RATIO']
   return [
     { label: 'GMHI 状态', value: d.GMHI_STATUS ?? '-' },
+    { label: '肠型', value: et?.value ?? '-' },
+    { label: '肠道年龄', value: ia ? `${ia.age}岁（时序${ia.chronological_age}岁，偏差${ia.deviation > 0 ? '+' : ''}${ia.deviation}）` : '-' },
+    { label: 'F/B 比值', value: fb?.value != null ? fb.value.toFixed(4) : '-' },
     { label: 'B/E 状态', value: d.BE_STATUS ?? '-' },
-    { label: '肠型', value: d.ENTEROTYPE ?? '-' },
-    { label: 'F/B 比值', value: d.FB_RATIO ?? '-' },
     { label: '菌群失调', value: d.DYSBIOSIS_LEVEL ?? '-' },
+    { label: '肠道免疫力', value: imm?.intestinal_immunity != null ? imm.intestinal_immunity.toFixed(2) : '-' },
+    { label: '抗炎能力', value: imm?.intestinal_anti_inflammatory != null ? imm.intestinal_anti_inflammatory.toFixed(2) : '-' },
   ]
 })
 </script>
@@ -365,7 +414,7 @@ const p99DerivedItems = computed(() => {
           <h3>核心指数</h3>
           <table>
             <thead>
-              <tr><th>项目</th><th>实测值</th><th>参考</th><th>状态</th></tr>
+              <tr><th>项目</th><th>实测值</th><th>参考范围</th><th>状态</th></tr>
             </thead>
             <tbody>
               <tr v-for="row in p99IndicatorList" :key="row.label">
@@ -404,7 +453,7 @@ const p99DerivedItems = computed(() => {
         </div>
 
         <div class="indicators-card" v-if="p99GenusItems.length > 0">
-          <h3>属级菌群组成（Top 10）</h3>
+          <h3>属级菌群组成（Top 15）</h3>
           <table>
             <thead>
               <tr><th>菌属</th><th>拉丁名</th><th>丰度</th></tr>
@@ -414,6 +463,58 @@ const p99DerivedItems = computed(() => {
                 <td>{{ item.name }}</td>
                 <td class="latin">{{ item.latin }}</td>
                 <td><span class="abundance">{{ item.abundance }}%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="indicators-card" v-if="p99BeneficialItems.length > 0">
+          <h3>有益菌检测</h3>
+          <table>
+            <thead>
+              <tr><th>微生物名</th><th>拉丁名</th><th>检测值</th><th>参考范围</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in p99BeneficialItems" :key="item.latin">
+                <td>{{ item.name }}</td>
+                <td class="latin">{{ item.latin }}</td>
+                <td><span class="abundance">{{ item.value ?? 'ND' }}</span></td>
+                <td>{{ item.ref }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="indicators-card" v-if="p99NeutralItems.length > 0">
+          <h3>中性菌检测</h3>
+          <table>
+            <thead>
+              <tr><th>微生物名</th><th>拉丁名</th><th>检测值</th><th>参考范围</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in p99NeutralItems" :key="item.latin">
+                <td>{{ item.name }}</td>
+                <td class="latin">{{ item.latin }}</td>
+                <td><span class="abundance">{{ item.value ?? 'ND' }}</span></td>
+                <td>{{ item.ref }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="derived-card" v-if="p99DiseaseRisks.length > 0">
+          <h3>疾病风险评估</h3>
+          <table>
+            <thead>
+              <tr><th>#</th><th>疾病类型</th><th>疾病名</th><th>风险值</th><th>等级</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in p99DiseaseRisks" :key="item.id">
+                <td>{{ item.id }}</td>
+                <td>{{ item.type }}</td>
+                <td>{{ item.name }}</td>
+                <td><span :style="{ color: item.value > 0.7 ? '#f44336' : item.value > 0.5 ? '#FF9800' : '#4CAF50' }">{{ item.value != null ? item.value.toFixed(2) : '-' }}</span></td>
+                <td><span class="badge" :style="{ background: item.level === '高风险' ? '#f44336' : item.level === '中风险' ? '#FF9800' : item.level === '注意' ? '#2196F3' : '#888' }">{{ item.level }}</span></td>
               </tr>
             </tbody>
           </table>

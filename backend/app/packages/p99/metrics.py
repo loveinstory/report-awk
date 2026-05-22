@@ -12,6 +12,16 @@ def _gmhi_level(gmhi: float) -> dict:
         return {"status": "danger", "label": "高风险", "color": "#D94040", "score": 1}
 
 
+# Shannon 指数等级
+def _shannon_level(shannon: float) -> dict:
+    if shannon >= 3.5:
+        return {"status": "normal", "label": "正常", "color": "#52A867"}
+    elif shannon >= 2.5:
+        return {"status": "warning", "label": "偏低", "color": "#E8732A"}
+    else:
+        return {"status": "danger", "label": "偏低显著", "color": "#D94040"}
+
+
 # B/E 指数等级
 def _be_level(be: float) -> dict:
     if be > 1:
@@ -24,6 +34,16 @@ def _be_level(be: float) -> dict:
         return {"status": "danger", "label": "三度损伤", "color": "#D94040"}
 
 
+# 肠道年龄偏差评估
+def _intestinal_age_deviation_level(deviation: int) -> dict:
+    if deviation <= 3:
+        return {"status": "normal", "label": "正常", "color": "#52A867"}
+    elif deviation <= 5:
+        return {"status": "warning", "label": "轻度偏高", "color": "#E8732A"}
+    else:
+        return {"status": "danger", "label": "显著偏高", "color": "#D94040"}
+
+
 def compute_derived(indicators: dict) -> dict:
     derived = {}
     gmhi_val = indicators.get("GMHI", {}).get("value")
@@ -31,27 +51,49 @@ def compute_derived(indicators: dict) -> dict:
         derived["GMHI"] = gmhi_val
         derived["GMHI_LEVEL"] = _gmhi_level(gmhi_val)
 
+    shannon_val = indicators.get("SHANNON_INDEX", {}).get("value")
+    if shannon_val is not None:
+        derived["SHANNON_INDEX"] = shannon_val
+        derived["SHANNON_LEVEL"] = _shannon_level(shannon_val)
+
     be_val = indicators.get("BE_INDEX", {}).get("value")
     if be_val is not None:
         derived["BE_INDEX"] = be_val
         derived["BE_LEVEL"] = _be_level(be_val)
 
+    ia_val = indicators.get("INTESTINAL_AGE")
+    if ia_val:
+        derived["INTESTINAL_AGE"] = ia_val
+        dev = ia_val.get("deviation")
+        if dev is not None:
+            derived["INTESTINAL_AGE_LEVEL"] = _intestinal_age_deviation_level(dev)
+
+    imm_val = indicators.get("IMMUNITY")
+    if imm_val:
+        derived["IMMUNITY"] = imm_val
+
+    fb_val = indicators.get("FB_RATIO", {}).get("value")
+    if fb_val is not None:
+        derived["FB_RATIO"] = fb_val
+    else:
+        # Calculate from phyla if not parsed
+        phyla = indicators.get("PHYLUM", {}).get("items", [])
+        for p in phyla:
+            if "厚壁菌门" in p["name"]:
+                f_val = p["abundance"]
+                for p2 in phyla:
+                    if "拟杆菌门" in p2["name"]:
+                        derived["FB_RATIO"] = round(f_val / p2["abundance"], 3) if p2["abundance"] else None
+
+    et_val = indicators.get("ENTEROTYPE", {}).get("value")
+    if et_val:
+        derived["ENTEROTYPE"] = et_val
+
     phyla = indicators.get("PHYLUM", {}).get("items", [])
     genera = indicators.get("GENUS", {}).get("items", [])
 
-    # F/B ratio (Firmicutes/Bacteroidota)
-    fb_ratio = None
-    for p in phyla:
-        if "厚壁菌门" in p["name"]:
-            f_val = p["abundance"]
-            for p2 in phyla:
-                if "拟杆菌门" in p2["name"]:
-                    fb_ratio = round(f_val / p2["abundance"], 3) if p2["abundance"] else None
-    if fb_ratio:
-        derived["FB_RATIO"] = fb_ratio
-
-    # Enterotype
-    if genera:
+    # Enterotype from top genus
+    if genera and not et_val:
         top_genus = max(genera, key=lambda g: g["abundance"])
         derived["ENTEROTYPE"] = top_genus["name"]
         derived["ENTEROTYPE_LATIN"] = top_genus["latin"]
@@ -61,8 +103,19 @@ def compute_derived(indicators: dict) -> dict:
     derived["TOP_PHYLA"] = top_phyla
 
     # Top genera
-    top_genera = sorted(genera, key=lambda g: g["abundance"], reverse=True)[:10]
+    top_genera = sorted(genera, key=lambda g: g["abundance"], reverse=True)[:15]
     derived["TOP_GENERA"] = top_genera
+
+    # Bacteria counts
+    beneficial = indicators.get("BENEFICIAL_BACTERIA", {}).get("items", [])
+    harmful = indicators.get("HARMFUL_BACTERIA", {}).get("items", [])
+    neutral = indicators.get("NEUTRAL_BACTERIA", {}).get("items", [])
+    derived["BENEFICIAL_BACTERIA"] = beneficial
+    derived["BENEFICIAL_COUNT"] = len(beneficial)
+    derived["HARMFUL_BACTERIA"] = harmful
+    derived["HARMFUL_COUNT"] = len(harmful)
+    derived["NEUTRAL_BACTERIA"] = neutral
+    derived["NEUTRAL_COUNT"] = len(neutral)
 
     # Disease risks
     risks_data = indicators.get("DISEASE_RISKS", {}).get("items", [])
