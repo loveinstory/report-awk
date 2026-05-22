@@ -12,7 +12,7 @@ const props = defineProps<{
   derived: Derived
   risks: Risks
   patient: Patient
-  package?: 'p01' | 'p02' | 'p05'
+  package?: 'p01' | 'p02' | 'p05' | 'p99'
 }>()
 
 const emit = defineEmits<{
@@ -27,6 +27,7 @@ const hasErrorPages = computed(() => errorPageCount.value > 0)
 const isP01 = computed(() => props.package === 'p01' || !props.package)
 const isP02 = computed(() => props.package === 'p02')
 const isP05 = computed(() => props.package === 'p05')
+const isP99 = computed(() => props.package === 'p99')
 
 function indicatorRow(key: string, label: string) {
   const item = props.indicators[key]
@@ -129,6 +130,52 @@ const p05DerivedItems = computed(() => [
   { label: '交感张力', value: props.derived.SYMPATHETIC_TONE ?? '-' },
   { label: '儿茶酚胺代谢', value: props.derived.CATECHOLAMINE_METABOLISM ?? '-' },
 ])
+
+// P99 肠道菌群
+const p99IndicatorList = computed(() => [
+  indicatorRow('GMHI', 'GMHI 指数'),
+  indicatorRow('BE_INDEX', 'B/E 指数'),
+])
+
+const p99PhylumItems = computed(() => {
+  const raw = (props.indicators as any)['PHYLUM']
+  if (!raw?.items) return []
+  return raw.items.map((item: any) => ({
+    name: item.name,
+    latin: item.latin,
+    abundance: item.abundance,
+  }))
+})
+
+const p99GenusItems = computed(() => {
+  const raw = (props.indicators as any)['GENUS']
+  if (!raw?.items) return []
+  return raw.items.map((item: any) => ({
+    name: item.name,
+    latin: item.latin,
+    abundance: item.abundance,
+  }))
+})
+
+const p99RiskItems = computed(() => {
+  const r = props.risks as unknown as Record<string, { score?: number | string; level?: string }>
+  return [
+    { key: 'gut_health', label: '肠道健康', score: r.gut_health?.score ?? '-', level: r.gut_health?.level ?? '-' },
+    { key: 'microbiome', label: '微生物组', score: r.microbiome?.score ?? '-', level: r.microbiome?.level ?? '-' },
+    { key: 'immune', label: '免疫力', score: r.immune?.score ?? '-', level: r.immune?.level ?? '-' },
+  ]
+})
+
+const p99DerivedItems = computed(() => {
+  const d = props.derived as any
+  return [
+    { label: 'GMHI 状态', value: d.GMHI_STATUS ?? '-' },
+    { label: 'B/E 状态', value: d.BE_STATUS ?? '-' },
+    { label: '肠型', value: d.ENTEROTYPE ?? '-' },
+    { label: 'F/B 比值', value: d.FB_RATIO ?? '-' },
+    { label: '菌群失调', value: d.DYSBIOSIS_LEVEL ?? '-' },
+  ]
+})
 </script>
 
 <template>
@@ -294,6 +341,88 @@ const p05DerivedItems = computed(() => [
           <h3>风险评估</h3>
           <ul>
             <li v-for="item in p05RiskItems" :key="item.key">
+              {{ item.label }}: <b>{{ item.level }}（评分 {{ item.score }}）</b>
+            </li>
+          </ul>
+        </div>
+      </template>
+
+      <!-- P99 深度肠道菌群健康管理评估 -->
+      <template v-else-if="isP99">
+        <div class="patient-card">
+          <h3>受检者信息</h3>
+          <div class="grid">
+            <div><span>姓名：</span>{{ patient.name || '-' }}</div>
+            <div><span>性别：</span>{{ patient.gender || '-' }}</div>
+            <div><span>年龄：</span>{{ patient.age ?? '-' }}</div>
+            <div><span>送检单位：</span>{{ patient.company || '-' }}</div>
+            <div><span>样本编号：</span>{{ patient.sample_id || '-' }}</div>
+            <div><span>报告日期：</span>{{ patient.report_date || '-' }}</div>
+          </div>
+        </div>
+
+        <div class="indicators-card">
+          <h3>核心指数</h3>
+          <table>
+            <thead>
+              <tr><th>项目</th><th>实测值</th><th>参考</th><th>状态</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in p99IndicatorList" :key="row.label">
+                <td>{{ row.label }}</td>
+                <td><span :style="{ color: row.color, fontWeight: 600 }">{{ row.value }}</span><span class="unit">{{ row.unit }}</span></td>
+                <td>{{ row.ref }}</td>
+                <td><span class="badge" :style="{ background: row.color }">{{ row.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="derived-card">
+          <h3>派生指标</h3>
+          <ul>
+            <li v-for="item in p99DerivedItems" :key="item.label">
+              {{ item.label }}: <b>{{ item.value }}</b>
+            </li>
+          </ul>
+        </div>
+
+        <div class="indicators-card" v-if="p99PhylumItems.length > 0">
+          <h3>门级菌群组成（Top 5）</h3>
+          <table>
+            <thead>
+              <tr><th>菌门</th><th>拉丁名</th><th>丰度</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in p99PhylumItems" :key="item.latin">
+                <td>{{ item.name }}</td>
+                <td class="latin">{{ item.latin }}</td>
+                <td><span class="abundance">{{ item.abundance }}%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="indicators-card" v-if="p99GenusItems.length > 0">
+          <h3>属级菌群组成（Top 10）</h3>
+          <table>
+            <thead>
+              <tr><th>菌属</th><th>拉丁名</th><th>丰度</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in p99GenusItems" :key="item.latin">
+                <td>{{ item.name }}</td>
+                <td class="latin">{{ item.latin }}</td>
+                <td><span class="abundance">{{ item.abundance }}%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="derived-card">
+          <h3>风险评估</h3>
+          <ul>
+            <li v-for="item in p99RiskItems" :key="item.key">
               {{ item.label }}: <b>{{ item.level }}（评分 {{ item.score }}）</b>
             </li>
           </ul>
@@ -659,5 +788,16 @@ const p05DerivedItems = computed(() => [
 
 .retry-btn:hover {
   background: #EA580C;
+}
+
+.latin {
+  font-size: 12px;
+  color: #666;
+  font-style: italic;
+}
+
+.abundance {
+  font-weight: 600;
+  color: var(--color-primary);
 }
 </style>
