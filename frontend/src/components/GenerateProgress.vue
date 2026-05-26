@@ -248,11 +248,13 @@ const p99DerivedItems = computed(() => {
   const et = (props.indicators as any)['ENTEROTYPE']
   const fb = (props.indicators as any)['FB_RATIO']
   return [
-    { label: 'GMHI 状态', value: d.GMHI_STATUS ?? '-' },
+    { label: 'GMHI 状态', value: d.GMHI_LEVEL?.label ?? d.GMHI_STATUS ?? '-' },
+    { label: 'Shannon 状态', value: d.SHANNON_LEVEL?.label ?? d.SHANNON_STATUS ?? '-' },
     { label: '肠型', value: et?.value ?? '-' },
     { label: '肠道年龄', value: ia ? `${ia.age}岁（时序${ia.chronological_age}岁，偏差${ia.deviation > 0 ? '+' : ''}${ia.deviation}）` : '-' },
+    { label: '肠道年龄状态', value: d.INTESTINAL_AGE_LEVEL?.label ?? '-' },
     { label: 'F/B 比值', value: fb?.value != null ? fb.value.toFixed(4) : '-' },
-    { label: 'B/E 状态', value: d.BE_STATUS ?? '-' },
+    { label: 'B/E 状态', value: d.BE_LEVEL?.label ?? d.BE_STATUS ?? '-' },
     { label: '菌群失调', value: d.DYSBIOSIS_LEVEL ?? '-' },
     { label: '肠道免疫力', value: imm?.intestinal_immunity != null ? imm.intestinal_immunity.toFixed(2) : '-' },
     { label: '抗炎能力', value: imm?.intestinal_anti_inflammatory != null ? imm.intestinal_anti_inflammatory.toFixed(2) : '-' },

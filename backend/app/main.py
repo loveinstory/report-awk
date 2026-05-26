@@ -52,12 +52,64 @@ def _safe_stem(name: str) -> str:
 async def restart_server():
     """重启后端服务"""
     pid = os.getpid()
+    kill_port_8000()
+    start_backend()
     return {"ok": True, "message": "正在重启...", "pid": pid}
+
+
+def kill_port_8000():
+    """通过 netstat 获取 8000 端口 PID 并 kill"""
+    try:
+        result = subprocess.run(
+            ["netstat", "-ano"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        for line in result.stdout.splitlines():
+            if ":8000" in line and "LISTENING" in line:
+                parts = line.split()
+                for i, p in enumerate(parts):
+                    if p == "LISTENING" and i + 1 < len(parts):
+                        pid = parts[i + 1].strip()
+                        subprocess.run(["taskkill", "/F", "/PID", pid], capture_output=True)
+                        break
+    except Exception:
+        pass
+
+
+def start_backend():
+    """启动新的 uvicorn 进程"""
+    backend_dir = Path(__file__).resolve().parent.parent
+    subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8005"],
+        cwd=str(backend_dir),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+    )
+    # 保存端口到 config.json 供前端查询
+    try:
+        import json as _json
+        cfg_path = backend_dir / "config.json"
+        cfg = {}
+        if cfg_path.exists():
+            cfg = _json.loads(cfg_path.read_text(encoding="utf-8"))
+        cfg["_backend_port"] = 8005
+        cfg_path.write_text(_json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    try:
+        cfg_path = Path(__file__).resolve().parent.parent / "config.json"
+        if cfg_path.exists():
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            port = cfg.get("_backend_port")
+            return {"status": "ok", "port": port}
+    except Exception:
+        pass
+    return {"status": "ok", "port": None}
 
 
 @app.get("/api/config")
@@ -94,8 +146,8 @@ def _enrich(parsed: dict, package: str) -> dict:
     }
 
 
-@app.post("/api/parse")
-async def parse_endpoint(
+@app.post("/api/parse/start")
+async def parse_start_endpoint(
     file: UploadFile = File(...),
     ocr_provider: str = Form("aliyun"),
     aliyun_access_key_id: Optional[str] = Form(None),
@@ -103,6 +155,10 @@ async def parse_endpoint(
     use_ocr: bool = Form(True),
     package: str = Form("p01"),
 ):
+    """Save PDF to temp, create parse task, return task_id and stored params.
+
+    The actual OCR runs when the SSE connection is opened at /api/parse/stream/{task_id}.
+    """
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "仅支持 PDF 文件")
 
@@ -114,16 +170,143 @@ async def parse_endpoint(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     log_dir = LOG_ROOT / f"{timestamp}_{_safe_stem(file.filename)}"
 
+    parse_task = task_mod.create_parse_task()
+    parse_task.status = "running"
+    parse_task.tmp_path = tmp_path
+    parse_task.log_dir = log_dir
+
+    # Pack all params so SSE stream can pick them up
+    params = {
+        "use_ocr": use_ocr,
+        "ocr_provider": ocr_provider,
+        "aliyun_access_key_id": aliyun_access_key_id,
+        "aliyun_access_key_secret": aliyun_access_key_secret,
+        "package": package,
+    }
+    # Store params in the task
+    parse_task._params = params
+
+    return {
+        "task_id": parse_task.task_id,
+        "params": params,
+    }
+
+
+@app.get("/api/parse/stream/{task_id}")
+async def parse_stream(
+    task_id: str,
+    use_ocr: bool = True,
+    package: str = "p01",
+    aliyun_access_key_id: Optional[str] = None,
+    aliyun_access_key_secret: Optional[str] = None,
+):
+    """Open SSE connection for parse progress.
+
+    Params can come from stored task (set by /api/parse/start) or query string.
+    The OCR runs immediately when SSE is opened.
+    """
+    task = task_mod.get_parse_task(task_id)
+    if not task:
+        raise HTTPException(404, "解析任务不存在")
+
+    # Params from query string (fallback)
+    params: dict = getattr(task, "_params", {}) or {}
+    if not params:
+        params = {
+            "use_ocr": use_ocr,
+            "aliyun_access_key_id": aliyun_access_key_id,
+            "aliyun_access_key_secret": aliyun_access_key_secret,
+            "package": package,
+        }
+
+    use_ocr = params.get("use_ocr", True)
+    aliyun_access_key_id = params.get("aliyun_access_key_id")
+    aliyun_access_key_secret = params.get("aliyun_access_key_secret")
+    package = params.get("package", "p01")
+    pkg = get_package(package)
+
+    async def event_gen():
+        loop = asyncio.get_running_loop()
+
+        def thread_progress(total: int, current: int, message: str):
+            loop.call_soon_threadsafe(
+                lambda: asyncio.create_task(
+                    task_mod.emit_parse_progress(task, total, current, message)
+                )
+            )
+
+        def do_ocr():
+            return ocr_pdf(
+                task.tmp_path,
+                aliyun_access_key_id or "",
+                aliyun_access_key_secret or "",
+                task.log_dir,
+                thread_progress if use_ocr else None,
+            )
+
+        try:
+            if use_ocr and aliyun_access_key_id and aliyun_access_key_secret:
+                task.log_dir.mkdir(parents=True, exist_ok=True)
+                text = await asyncio.to_thread(do_ocr)
+                parsed = pkg.parse_text(text, source_name="pdf")
+            elif use_ocr:
+                raise Exception("OCR 开启但未填写凭证")
+            else:
+                parsed = pkg.parse_pdf(task.tmp_path)
+
+            enriched = _enrich(parsed, package)
+            if task.log_dir and task.log_dir.exists():
+                (task.log_dir / "parsed.json").write_text(
+                    json.dumps(enriched, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+            await task_mod.emit_parse_done(task, enriched)
+        except Exception as e:
+            await task_mod.emit_parse_error(task, str(e))
+        finally:
+            Path(task.tmp_path).unlink(missing_ok=True)
+
+        # Drain the queue until None (done signal)
+        while True:
+            event = await task.queue.get()
+            if event is None:
+                yield "event: end\ndata: {}\n\n"
+                break
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+    })
+
+
+@app.post("/api/parse")
+async def parse_endpoint(
+    file: UploadFile = File(...),
+    ocr_provider: str = Form("aliyun"),
+    aliyun_access_key_id: Optional[str] = Form(None),
+    aliyun_access_key_secret: Optional[str] = Form(None),
+    use_ocr: bool = Form(True),
+    package: str = Form("p01"),
+):
+    """Synchronous parse endpoint (no progress streaming)."""
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(400, "仅支持 PDF 文件")
+
+    suffix = Path(file.filename).suffix
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        shutil.copyfileobj(file.file, tmp)
+        tmp_path = tmp.name
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_dir = LOG_ROOT / f"{timestamp}_{_safe_stem(file.filename)}"
+    pkg = get_package(package)
+
     try:
-        pkg = get_package(package)
         if use_ocr and aliyun_access_key_id and aliyun_access_key_secret:
             log_dir.mkdir(parents=True, exist_ok=True)
             try:
-                text = ocr_pdf(
-                    tmp_path,
-                    aliyun_access_key_id,
-                    aliyun_access_key_secret,
-                    log_dir=log_dir,
+                text = await asyncio.to_thread(
+                    ocr_pdf, tmp_path, aliyun_access_key_id, aliyun_access_key_secret, log_dir, None
                 )
                 parsed = pkg.parse_text(text, source_name=Path(file.filename).name)
             except Exception as e:
@@ -136,8 +319,7 @@ async def parse_endpoint(
     enriched = _enrich(parsed, package)
     if log_dir.exists():
         (log_dir / "parsed.json").write_text(
-            json.dumps(enriched, ensure_ascii=False, indent=2),
-            encoding="utf-8",
+            json.dumps(enriched, ensure_ascii=False, indent=2), encoding="utf-8"
         )
     return enriched
 

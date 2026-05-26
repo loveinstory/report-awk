@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import DataForm from './components/DataForm.vue'
 import GenerateProgress from './components/GenerateProgress.vue'
 import {
@@ -9,7 +9,7 @@ import {
   type ReportData,
   type GeneratedPage,
 } from './types'
-import { startGenerate, streamGenerate, retryGenerate } from './api'
+import { ping, startGenerate, streamGenerate, retryGenerate } from './api'
 
 const reportData = reactive<ReportData>({
   package: 'p01',
@@ -43,6 +43,16 @@ const pdfFilename = ref<string | null>(null)
 const generateError = ref<string | null>(null)
 const currentTaskId = ref<string | null>(null)
 const retryTaskId = ref<string | null>(null)
+const backendPort = ref<number | null>(null)
+
+onMounted(async () => {
+  try {
+    const data = await ping()
+    backendPort.value = data.port ?? null
+  } catch {
+    backendPort.value = null
+  }
+})
 
 function onParsed(data: any) {
   console.log('[App] onParsed called, keys:', Object.keys(data))
@@ -73,10 +83,11 @@ function initPages() {
     '精准干预·营养补充', '精准干预·生活方式', '知识科普与封底',
   ]
   const p99Titles: string[] = [
-    '评估结果概览与核心指数', '关键平衡指数分析', '肠道微生物组精细分析',
-    '疾病风险评估（一）', '疾病风险评估（二）', '物质代谢与营养素评估',
-    '免疫力与生物学功能解读', '多维度综合评估总结', '精准健康干预方案（一）',
-    '精准健康干预方案（二）', '知识科普', '长期建议与免责声明',
+    '深度肠道健康管理评估报告封面', '综合评估结论', '核心指标仪表盘',
+    'GMHI深度解读', '肠型、多样性与肠龄', '肠道微生物组分分析',
+    '重点菌属解读', '疾病与功能风险评估', '营养代谢与短链脂肪酸能力',
+    '免疫炎症与症状关联', '多维综合评估总结', '精准干预方案：饮食与营养',
+    '益生菌、生活方式与复评计划', '机制科普：肠道菌群如何影响全身健康', '长期健康管理建议与免责声明',
   ]
   let titles: string[]
   if (reportData.package === 'p02') {
@@ -291,7 +302,7 @@ async function retryFailed() {
     <aside class="sidebar">
       <header class="sidebar-header">
         <h1>{{ reportData.package === 'p02' ? '肠道功能' : reportData.package === 'p05' ? '压力激素' : reportData.package === 'p99' ? '深度肠道菌群' : '糖脂代谢' }}健康报告生成工具</h1>
-        <p class="subtitle">OCR 解析 → gpt-image-2 生成报告</p>
+        <p class="subtitle">后端: <span :class="backendPort ? 'backend-ok' : 'backend-unknown'">{{ backendPort ? `端口 ${backendPort}` : '未连接' }}</span> · OCR 解析 → gpt-image-2 生成报告</p>
       </header>
       <DataForm
         ref="dataFormRef"
@@ -347,6 +358,16 @@ async function retryFailed() {
   font-size: 13px;
   color: var(--color-text-gray);
   margin-top: 4px;
+}
+
+.backend-ok {
+  color: #2BA471;
+  font-weight: 600;
+}
+
+.backend-unknown {
+  color: #E8732A;
+  font-weight: 600;
 }
 
 .preview-area {

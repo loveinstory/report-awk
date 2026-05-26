@@ -83,11 +83,14 @@ def ocr_pdf(
     access_key_id: str,
     access_key_secret: str,
     log_dir: Optional[Path] = None,
+    progress_callback=None,
 ) -> str:
+    """OCR a PDF and return merged text. Calls progress_callback(total, current, msg) if provided."""
     if not access_key_id or not access_key_secret:
         raise ValueError("缺少阿里云 OCR 凭证 (AccessKey ID / Secret)")
     client = _build_client(access_key_id, access_key_secret)
     images = pdf_to_images(pdf_path)
+    total = len(images)
 
     if log_dir is not None:
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -96,6 +99,8 @@ def ocr_pdf(
     for idx, img in enumerate(images, 1):
         text, payload = recognize_image(client, img)
         parts.append(f"--- PAGE {idx} ---\n{text}")
+        if progress_callback:
+            progress_callback(total, idx, f"正在识别第 {idx}/{total} 页...")
         if log_dir is not None:
             (log_dir / f"page_{idx:02d}.png").write_bytes(img)
             (log_dir / f"page_{idx:02d}.json").write_text(

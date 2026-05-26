@@ -33,3 +33,7 @@ backend/config.json
 backend/logos/
 backend/temp_outputs/
 temp/
+
+# Claude settings (contain secrets)
+.claude/settings.local.json
+.claude/

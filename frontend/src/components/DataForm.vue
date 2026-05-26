@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { parseLabPdf, testOcrCredentials, testImageGen, restartServer, loadConfig, saveConfig } from '../api'
+import { parseLabPdf, parseLabPdfWithProgress, testOcrCredentials, testImageGen, restartServer, loadConfig, saveConfig } from '../api'
 import type { ReportData } from '../types'
 
 const props = defineProps<{ data: ReportData }>()
@@ -14,6 +14,8 @@ const uploading = ref(false)
 const errorMsg = ref('')
 const lastFile = ref<File | null>(null)
 const generating = ref(false)
+const parseProgress = ref(0)
+const parseProgressMsg = ref('')
 
 const ocrSavedFlag = ref(false)
 const ocrTesting = ref(false)
@@ -179,13 +181,22 @@ async function reparse() {
 async function runParse(file: File) {
   uploading.value = true
   errorMsg.value = ''
+  parseProgress.value = 0
+  parseProgressMsg.value = '准备解析...'
   try {
-    const data = await parseLabPdf(file, {
-      useOcr: props.data.ocr.useOcr,
-      aliyunAccessKeyId: props.data.ocr.aliyunAccessKeyId,
-      aliyunAccessKeySecret: props.data.ocr.aliyunAccessKeySecret,
-      package: props.data.package,
-    })
+    const data = await parseLabPdfWithProgress(
+      file,
+      {
+        useOcr: props.data.ocr.useOcr,
+        aliyunAccessKeyId: props.data.ocr.aliyunAccessKeyId,
+        aliyunAccessKeySecret: props.data.ocr.aliyunAccessKeySecret,
+        package: props.data.package,
+      },
+      (progress: { total: number; current: number; message: string }) => {
+        parseProgress.value = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0
+        parseProgressMsg.value = progress.message
+      },
+    )
     console.log('[DataForm] runParse parsed data keys:', Object.keys(data))
     console.log('[DataForm] runParse indicators:', JSON.stringify(data.indicators ?? {}))
     console.log('[DataForm] runParse patient:', JSON.stringify(data.patient))
@@ -195,6 +206,8 @@ async function runParse(file: File) {
     console.error('[DataForm] runParse error:', err)
   } finally {
     uploading.value = false
+    parseProgress.value = 0
+    parseProgressMsg.value = ''
   }
 }
 
@@ -287,7 +300,12 @@ function onLogoChange(e: Event) {
       <button class="secondary" v-if="lastFile" :disabled="uploading" @click="reparse">
         重新解析
       </button>
-      <p v-if="uploading" class="hint">解析中...</p>
+      <div v-if="uploading" class="parse-progress">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" :style="{ width: parseProgress + '%' }"></div>
+        </div>
+        <span class="progress-text">{{ parseProgressMsg }}</span>
+      </div>
       <p v-if="errorMsg" class="error">{{ errorMsg }}</p>
     </section>
 
@@ -455,6 +473,32 @@ input[type="color"] {
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
+}
+
+.parse-progress {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-bar-bg {
+  height: 8px;
+  background: #E5E7EB;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  transition: width 0.3s ease;
+  border-radius: 4px;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--color-primary);
 }
 
 .generate-btn {

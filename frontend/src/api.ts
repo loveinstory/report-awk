@@ -64,6 +64,74 @@ export async function parseLabPdf(file: File, opts: ParseOptions) {
   return res.data
 }
 
+export interface ParseProgress {
+  total: number
+  current: number
+  message: string
+}
+
+export async function parseLabPdfWithProgress(
+  file: File,
+  opts: ParseOptions,
+  onProgress: (progress: ParseProgress) => void,
+): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('use_ocr', String(opts.useOcr))
+    if (opts.aliyunAccessKeyId) form.append('aliyun_access_key_id', opts.aliyunAccessKeyId)
+    if (opts.aliyunAccessKeySecret) form.append('aliyun_access_key_secret', opts.aliyunAccessKeySecret)
+    form.append('package', opts.package ?? 'p01')
+
+    // Step 1: POST /parse/start → get task_id + params
+    fetch('/api/parse/start', {
+      method: 'POST',
+      body: form,
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`解析启动失败: ${res.status}`)
+        return res.json()
+      })
+      .then(({ task_id, params }) => {
+        // Step 2: Open SSE with task_id + all params in query string
+        const qs = new URLSearchParams({
+          use_ocr: String(opts.useOcr),
+          package: opts.package ?? 'p01',
+          ...(opts.aliyunAccessKeyId ? { aliyun_access_key_id: opts.aliyunAccessKeyId } : {}),
+          ...(opts.aliyunAccessKeySecret ? { aliyun_access_key_secret: opts.aliyunAccessKeySecret } : {}),
+        })
+        const es = new EventSource(`/api/parse/stream/${task_id}?${qs}`)
+
+        es.onmessage = (e) => {
+          console.log('[API parse SSE onmessage]', e.data)
+          try {
+            const data = JSON.parse(e.data)
+            if (data.type === 'done') {
+              es.close()
+              resolve(data.result)
+            } else if (data.type === 'error') {
+              es.close()
+              reject(new Error(data.error))
+            } else {
+              onProgress(data as ParseProgress)
+            }
+          } catch (err) {
+            console.error('[API parse SSE JSON解析失败]', err, '原始数据:', e.data)
+          }
+        }
+
+        es.onerror = (err) => {
+          console.error('[API parse SSE error]', err)
+          es.close()
+          reject(new Error('SSE 连接失败'))
+        }
+      })
+      .catch((err) => {
+        reject(err)
+      })
+  })
+}
+
 export interface GenerateStartPayload {
   package: string
   patient: any
